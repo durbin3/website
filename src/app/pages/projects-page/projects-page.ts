@@ -5,6 +5,7 @@ import { Srgan } from '../../projects/srgan/srgan';
 import { Harmony } from '../../projects/harmony/harmony';
 import { AlgoTrading } from '../../projects/algo-trading/algo-trading';
 import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
+import { FakeReviewDetection } from '../../projects/fake-review-detection/fake-review-detection';
 import { Synergi } from '../../projects/synergi/synergi';
 
 @Component({
@@ -51,6 +52,7 @@ export class ProjectsPage {
             title: 'Fake Review Detection',
             description:
                 'Using natural language processing techniques to decide whether online reviews were fake or genuine.',
+            projectComponent: FakeReviewDetection
         },
         {
             title: 'Midi File Parser',
