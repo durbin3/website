@@ -6,63 +6,119 @@
     <ng-container project-content>
         <h3>Project Description</h3>
         <div class="text">
-            Synergi is a real-time collaborative code editor with GitHub integration. 
-            Users can log into the website through GitHub OAuth, and after allowing API 
-            access to Synergi, they can import a project from GitHub into the editor. 
-            This allows them to use the in-built code editor to edit any file in the imported 
-            repository in real time, simultaneously with other users. Each user can see updates 
-            in real time and can commit/push changes back to the GitHub repository.
+            Synergi is a real-time collaborative code editor with GitHub integration, 
+            built during a Purdue University hackathon. The platform enables multiple
+            developers to edit the same codebase simultaneously while maintaining 
+            seamless version control integration. Users authenticate via GitHub OAuth, 
+            import repositories, and edit files in real-time with live updates visible 
+            to all participants. Built on the belief that programming is inherently 
+            collaborative, Synergi connects developers through a unified coding experience.
         </div>
 
-        <h3>Architecture</h3>
+        <h3>Technical Architecture</h3>
         <div class="text">
-            Behind the scenes, file synchronization happens in real time with each change
-            being verified to prevent desynchronization between users.
-            The files are loaded onto a server-side database 
-            where all changes are stored until they are pushed to GitHub. 
-            The website itself is a Flask app hosted on Heroku, constructed using Jinja
-            templating with a SQLAlchemy database.
+            <strong>Backend Stack:</strong> Flask web framework with Flask-SocketIO for
+            WebSocket-based real-time communication, PostgreSQL with SQLAlchemy ORM for
+            persistent storage, Flask-Dance for GitHub OAuth authentication, Gunicorn as the
+            production WSGI server, and Alembic for database migration management.
+        </div>
+        <div class="text">
+            <strong>Frontend:</strong> Knockout.js for reactive UI framework with custom
+            JavaScript modules for real-time synchronization and MD5 hashing, plus WebSocket
+            client for bidirectional live updates.
         </div>
 
-        <h3>Real-time Collaboration</h3>
+        <h3>Real-Time Collaboration System</h3>
         <div class="text">
-            The collaborative editing system uses operational transformation to handle
-            concurrent edits from multiple users. When a user makes a change, it's transformed
-            against any other pending changes before being applied, ensuring consistency across
-            all clients. This approach prevents conflicts that would otherwise occur when two
-            users edit the same document simultaneously.
+            The collaborative editing system implements a custom delta-based conflict
+            resolution algorithm using MD5 hashing. Multiple users can edit the same files
+            simultaneously with live updates and active session tracking with participant
+            presence indicators. The system maintains the 5 most recent MD5 hashes per file
+            for version tracking and stores the 4 most recent edit deltas (start position,
+            amount changed, data length) to validate incoming edits against known states and
+            prevent conflicts.
+        </div>
+        <div class="text">
+            When a user makes a change, it's validated against known file states before being
+            applied. Out-of-sync edits are rejected with detailed error information, and
+            successful edits automatically shift the hash chains and delta history. This
+            operational transformation approach ensures consistency across all clients and
+            prevents conflicts that would occur when two users edit the same document
+            simultaneously.
         </div>
 
         <h3>GitHub Integration</h3>
         <div class="text">
             The GitHub OAuth flow allows users to authenticate securely without sharing
             their credentials. Once authenticated, users can browse their repositories,
-            select projects to import, and manage the full Git workflow directly from
-            the Synergi interface. The application handles cloning repositories, tracking
-            changes, and pushing commits back to GitHub seamlessly.
+            select projects to import, and manage the full Git workflow directly from the
+            Synergi interface. The application handles repository and branch enumeration,
+            file content retrieval with base64 decoding, Git tree manipulation for commits,
+            and reference management for branch operations.
+        </div>
+        <div class="text">
+            Contributor-based access control ensures only users with write permissions to a
+            repository can edit files. The system supports automatic branch management
+            (creating synergi, synergi2, etc. branches when conflicts occur), manual and
+            automatic commit functionality with custom commit messages, and automatic commits
+            when all users disconnect from a session.
+        </div>
+
+        <h3>File Management & Session Handling</h3>
+        <div class="text">
+            Users can create, rename, move, and delete files and folders through a directory
+            tree visualization with lazy loading (files only load when opened). File size
+            limits are enforced (256KB max per file). The database schema includes Project
+            tables for repository metadata and contributor lists, Session tables for active
+            editing sessions with member tracking, and TemFile tables for temporary file
+            storage with version history and change tracking.
+        </div>
+        <div class="text">
+            Session management includes active session tracking with real-time participant
+            lists, auto-commit on session termination, session cleanup and temporary file
+            management, and network error handling with reconnection support.
         </div>
 
         <h3>Screenshots</h3>
-        <div id="image-container">
+        <div class="text">
+            Homepage (not logged in)
             <img src="assets/images/homepage.PNG">
-            <img src="assets/images/login.PNG">
-            <img src="assets/images/projects.PNG">
-            <img src="assets/images/github.PNG">
-            <img src="assets/images/create_new.png">
-            <img src="assets/images/editor.PNG">
+        </div>
+        <div id="image-container">
+            <div class="text">
+                After Login (GitHub OAuth)
+                <img src="assets/images/login.PNG">
+            </div>
+            <div class="text">
+                Project List
+                <img src="assets/images/projects.PNG">
+            </div>
+            <div class="text">
+                GitHub Repository Import
+                <img src="assets/images/github.PNG">
+            </div>
+            <div class="text">
+                Create New Project
+                <img src="assets/images/create_new.png">
+            </div>
+            <div class="text">
+                Code Editor Page
+                <img src="assets/images/editor.PNG">
+            </div>
         </div>
     </ng-container>
     <ng-container project-footer>
         <h3 class="tech_title">Technologies Used:</h3>
         <ol>
-            <li>Python</li>
-            <li>Flask</li>
-            <li>SQLAlchemy</li>
-            <li>PostgreSQL</li>
-            <li>HTML/CSS</li>
-            <li>JavaScript</li>
-            <li>Jinja Templating</li>
+            <li>Python (Flask, Flask-SocketIO, Flask-Dance)</li>
+            <li>PostgreSQL + SQLAlchemy ORM</li>
+            <li>Knockout.js (Reactive UI Framework)</li>
+            <li>WebSocket (Real-time Communication)</li>
             <li>GitHub OAuth API</li>
+            <li>Gunicorn (WSGI Server)</li>
+            <li>Alembic (Database Migrations)</li>
+            <li>HTML/CSS/JavaScript</li>
+            <li>Jinja Templating</li>
         </ol>
     </ng-container>
 </project-popup>
