@@ -42,30 +42,20 @@
             MSE, which is given by the following function, with w_r,w_l being the weights of the right and left sides of 
             the splits, and S_r,S_l being the sums of the right and left sides of the splits:
         </div>
-        <div class="math">
-            Diff = w_rS_l - w_lS_r
-        </div>
-        <div class="math">
-            Improvement = Diff² / (w_r × w_l)
-        </div>
+        <math-block>Diff = w_rS_l - w_lS_r</math-block>
+        <math-block>Improvement = \frac{{ '{' }}Diff^2{{ '}' }}{{ '{' }}w_rw_l{{ '}' }}</math-block>
         <div class="text">
             Alternatively, the equation can be simplified to the following closed form:
         </div>
-        <div class="math">
-            Improvement = (w_l × w_r) / ((w_l + w_r) × (μ_l - μ_r)²)
-        </div>
+        <math-block>Improvement = \frac{{ '{' }}w_lw_r{{ '}' }}{{ '{' }}(w_l+w_r)(\bar{{ '{' }}\mu{{ '}' }}_l-\bar{{ '{' }}\mu{{ '}' }}_r)^2{{ '}' }}</math-block>
 
         <h3>Loss Function</h3>
         <div class="text">
             The score function to guide gradient descent of the model is the statistical deviance of the log-likelihood, 
             given with the following formula:
         </div>
-        <div class="math">
-            Dev = -2 × LL(x,y)
-        </div>
-        <div class="math">
-            LL(x,y) = Σ(y_i × log(σ(w^Tx_i + b)) + (1 - y_i) × log(1 - σ(w^Tx_i + b)))
-        </div>
+        <math-block>Dev = -2 \times LL(x,y)</math-block>
+        <math-block>LL(x,y) = \sum_{{ '{' }}i=1{{ '}' }}^n y_i \log\left(\sigma(w^Tx_i+b)\right)+ (1-y_i) \log\left(1-\sigma(w^Tx_i+b)\right)</math-block>
 
         <h3>Results</h3>
         <div class="text">
