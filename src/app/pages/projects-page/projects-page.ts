@@ -6,6 +6,7 @@ import { Harmony } from '../../projects/harmony/harmony';
 import { AlgoTrading } from '../../projects/algo-trading/algo-trading';
 import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
 import { FakeReviewDetection } from '../../projects/fake-review-detection/fake-review-detection';
+import { MidiFileParser } from '../../projects/midi-file-parser/midi-file-parser';
 import { Synergi } from '../../projects/synergi/synergi';
 
 @Component({
@@ -57,6 +58,7 @@ export class ProjectsPage {
         {
             title: 'Midi File Parser',
             description: 'Custom MIDI parser with a UI to allow for modifications to MIDI files.',
+            projectComponent: MidiFileParser
         },
         {
             title: 'Music Generator',
