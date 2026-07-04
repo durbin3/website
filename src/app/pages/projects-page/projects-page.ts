@@ -8,6 +8,7 @@ import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
 import { FakeReviewDetection } from '../../projects/fake-review-detection/fake-review-detection';
 import { MidiFileParser } from '../../projects/midi-file-parser/midi-file-parser';
 import { MusicGenerator } from '../../projects/music-generator/music-generator';
+import { MlTrainingOptimization } from '../../projects/ml-training-optimization/ml-training-optimization';
 import { ConwaysGameOfLife } from '../../projects/conways-game-of-life/conways-game-of-life';
 import { DiscordBot } from '../../projects/discord-bot/discord-bot';
 import { RockPaperScissors } from '../../projects/rock-paper-scissors/rock-paper-scissors';
@@ -45,7 +46,8 @@ export class ProjectsPage {
         },
         {
             title: 'ML Training Optimization',
-            description: 'Improving the both the training speed and model accuracy on Deep Learning models used in cross-drug interaction prediction.'
+            description: 'Improving the both the training speed and model accuracy on Deep Learning models used in cross-drug interaction prediction.',
+            projectComponent: MlTrainingOptimization
         },
         {
             title: 'Loan Repayment Prediction',
