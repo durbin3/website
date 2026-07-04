@@ -8,6 +8,9 @@ import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
 import { FakeReviewDetection } from '../../projects/fake-review-detection/fake-review-detection';
 import { MidiFileParser } from '../../projects/midi-file-parser/midi-file-parser';
 import { MusicGenerator } from '../../projects/music-generator/music-generator';
+import { ConwaysGameOfLife } from '../../projects/conways-game-of-life/conways-game-of-life';
+import { DiscordBot } from '../../projects/discord-bot/discord-bot';
+import { RockPaperScissors } from '../../projects/rock-paper-scissors/rock-paper-scissors';
 import { Synergi } from '../../projects/synergi/synergi';
 
 @Component({
@@ -70,15 +73,18 @@ export class ProjectsPage {
         {
             title: "Conway's Game of Life",
             description: 'Personal implementation of a classic theoretical evolution simulation',
+            projectComponent: ConwaysGameOfLife
         },
         {
             title: 'Discord Bot',
             description:
                 'A persistent assistant to listen for references to key phrases and respond with relevant images.',
+            projectComponent: DiscordBot
         },
         {
             title: 'Rock Paper Scissors',
             description: 'The first project I ever made, starting me on my technological journey',
+            projectComponent: RockPaperScissors
         },
     ];
 }
