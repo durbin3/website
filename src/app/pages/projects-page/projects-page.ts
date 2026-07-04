@@ -7,6 +7,7 @@ import { AlgoTrading } from '../../projects/algo-trading/algo-trading';
 import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
 import { FakeReviewDetection } from '../../projects/fake-review-detection/fake-review-detection';
 import { MidiFileParser } from '../../projects/midi-file-parser/midi-file-parser';
+import { MusicGenerator } from '../../projects/music-generator/music-generator';
 import { Synergi } from '../../projects/synergi/synergi';
 
 @Component({
@@ -64,6 +65,7 @@ export class ProjectsPage {
             title: 'Music Generator',
             description:
                 'Generating complex melodies and rhythms of various time signatures, keys, lengths, and chord progressions.',
+            projectComponent: MusicGenerator
         },
         {
             title: "Conway's Game of Life",
