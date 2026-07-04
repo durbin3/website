@@ -4,6 +4,15 @@ import { Project } from '../../projects/project';
 import { Srgan } from '../../projects/srgan/srgan';
 import { Harmony } from '../../projects/harmony/harmony';
 import { AlgoTrading } from '../../projects/algo-trading/algo-trading';
+import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
+import { FakeReviewDetection } from '../../projects/fake-review-detection/fake-review-detection';
+import { MidiFileParser } from '../../projects/midi-file-parser/midi-file-parser';
+import { MusicGenerator } from '../../projects/music-generator/music-generator';
+import { MlTrainingOptimization } from '../../projects/ml-training-optimization/ml-training-optimization';
+import { ConwaysGameOfLife } from '../../projects/conways-game-of-life/conways-game-of-life';
+import { DiscordBot } from '../../projects/discord-bot/discord-bot';
+import { RockPaperScissors } from '../../projects/rock-paper-scissors/rock-paper-scissors';
+import { Synergi } from '../../projects/synergi/synergi';
 
 @Component({
     selector: 'app-projects-page',
@@ -33,42 +42,51 @@ export class ProjectsPage {
         {
             title: 'Collaborative Code Editor',
             description: 'Web-based real-time collaborative code editor with github-integration.',
+            projectComponent: Synergi
         },
         {
             title: 'ML Training Optimization',
-            description: 'Improving the both the training speed and model accuracy on Deep Learning models used in cross-drug interaction prediction.'
+            description: 'Improving the both the training speed and model accuracy on Deep Learning models used in cross-drug interaction prediction.',
+            projectComponent: MlTrainingOptimization
         },
         {
             title: 'Loan Repayment Prediction',
             description:
                 'Estimating the probability of loan defaults using Gradient Boosted Decision Trees.',
+            projectComponent: LoanPrediction
         },
         {
             title: 'Fake Review Detection',
             description:
                 'Using natural language processing techniques to decide whether online reviews were fake or genuine.',
+            projectComponent: FakeReviewDetection
         },
         {
             title: 'Midi File Parser',
             description: 'Custom MIDI parser with a UI to allow for modifications to MIDI files.',
+            projectComponent: MidiFileParser
         },
         {
             title: 'Music Generator',
             description:
                 'Generating complex melodies and rhythms of various time signatures, keys, lengths, and chord progressions.',
+            projectComponent: MusicGenerator
         },
         {
             title: "Conway's Game of Life",
             description: 'Personal implementation of a classic theoretical evolution simulation',
+            projectComponent: ConwaysGameOfLife
         },
         {
             title: 'Discord Bot',
             description:
                 'A persistent assistant to listen for references to key phrases and respond with relevant images.',
+            projectComponent: DiscordBot
         },
         {
             title: 'Rock Paper Scissors',
             description: 'The first project I ever made, starting me on my technological journey',
+            projectComponent: RockPaperScissors
         },
     ];
 }

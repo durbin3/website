@@ -1,0 +1,41 @@
+<project-popup>
+    <ng-container project-title>Undergraduate Research in Machine Learning Training Optimizations</ng-container>
+    <ng-container project-subtitle>
+        View source code: <a class="github" href="https://github.com/durbin3/SEAL">Github Repo</a>
+    </ng-container>
+    <ng-container project-content>
+        <h3>Project Overview</h3>
+        <div class="text">
+            I worked on a team of undergraduate researchers where our goal was to take the SEAL Graph Neural Network 
+            model and optimize its training time. SEAL was a model that was trying to predict drug-drug cross-interaction, 
+            and this particular model was created from a research paper and we were given the code and told to optimize 
+            the training somehow.
+        </div>
+        <div class="text">
+            We met and collaborated on various strategies on how to go about improving the model (either increasing its 
+            accuracy or decreasing its training time). In the end I was able to reduce the training time from ~14 hours 
+            to less than an hour without sacrificing model test accuracy. This was done by tuning hyperparameters like 
+            epoch count as well as speeding up the model preprocessing to not happen every epoch and to take less memory 
+            and by extension speed up the preprocessing.
+        </div>
+
+        <h3>Key Achievements</h3>
+        <div class="text">
+            <ul>
+                <li>Reduced SEAL GCN training time by 94% with no loss to accuracy</li>
+                <li>Improved model preprocessing methods to make them faster and use less memory</li>
+                <li>Collaborated with a team of researchers and lead discussions on possible improvements to the model</li>
+            </ul>
+        </div>
+    </ng-container>
+    <ng-container project-footer>
+        <h3 class="tech_title">Technologies Used:</h3>
+        <ol>
+            <li>Python</li>
+            <li>Graph Neural Networks (GNN)</li>
+            <li>SEAL Model</li>
+            <li>Hyperparameter Tuning</li>
+            <li>Drug-Drug Interaction Prediction</li>
+        </ol>
+    </ng-container>
+</project-popup>

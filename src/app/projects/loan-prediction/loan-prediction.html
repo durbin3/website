@@ -1,0 +1,78 @@
+<project-popup>
+    <ng-container project-title>Loan Repayment Prediction</ng-container>
+    <ng-container project-subtitle>
+        View source code: <a class="github" href="https://github.com/durbin3/bank-prediction">Github Repo</a>
+    </ng-container>
+    <ng-container project-content>
+        <h3>Project Overview</h3>
+        <div class="text">
+            This was a class Kaggle competition on an industry-scale dataset, where the goal was to predict whether
+            a borrower would repay their mortgage. The input data was constructed of structured but uncleaned csv rows with
+            both categorical and numerical columns such as loan amount, zip code, and race. I tested the problem across the model space 
+            (logistic regression, decision trees, k nearest neighbor (KNN)) and 
+            training strategies (bagging, boosting, k-fold cross validation),
+            pairing each with different preprocessing and data-pruning approaches.
+            Gradient Boosted Decision Trees had the highest accuracy out of all the approaches I tried,
+            but the more interesting problem was bias: race wasn't a reliable field, yet zip code acted as
+            a proxy for it due to historical redlining. Part of the work was identifying and correcting for that rather than
+            pushing for more advanced models.
+        </div>
+        <h3>Model Data</h3>
+        <div class="text">
+            The training data was composed of 25 columns of data, such as the amount being requested, the race of the 
+            requester, the duration of the loan, and also a binary value of 0 if the person had repaid the loan, or a 1 
+            if the person had not. The test data was comprised of the same columns, excluding the true prediction of loan repayment.
+        </div>
+
+        <h3>Model Architecture</h3>
+        <div class="text">
+            The model used for prediction was a Gradient Boosted Decision Tree. The model space is the set of all trees 
+            that can be used. The input to the model were the following features, with numeric features normalized and 
+            categorical features converted to One-Hot encoding: requested amount, annual income, revolving balance, 
+            debt to income ratio, total revolving limit, months since last delinquency, loan duration, employment length, 
+            income to balance ratio, balance to limit ratio, requested amount to income ratio, income to revolving limit ratio, 
+            and home ownership status. The output of the model was a probability that the person would repay the loan, 
+            which would be translated to a 1 if the probability was greater than or equal to .5, or a 0 otherwise.
+        </div>
+
+        <h3>Gradient Boosting Algorithm</h3>
+        <div class="text">
+            Gradient Boosting sequentially trains trees, so there are two different score functions, one to evaluate the 
+            split of the tree and one to fit the trees through gradient descent. The splits are evaluated using Friedman 
+            MSE, which is given by the following function, with w_r,w_l being the weights of the right and left sides of 
+            the splits, and S_r,S_l being the sums of the right and left sides of the splits:
+        </div>
+        <math-block>Diff = w_rS_l - w_lS_r</math-block>
+        <math-block>Improvement = \frac{{ '{' }}Diff^2{{ '}' }}{{ '{' }}w_rw_l{{ '}' }}</math-block>
+        <div class="text">
+            Alternatively, the equation can be simplified to the following closed form:
+        </div>
+        <math-block>Improvement = \frac{{ '{' }}w_lw_r{{ '}' }}{{ '{' }}(w_l+w_r)(\bar{{ '{' }}\mu{{ '}' }}_l-\bar{{ '{' }}\mu{{ '}' }}_r)^2{{ '}' }}</math-block>
+
+        <h3>Loss Function</h3>
+        <div class="text">
+            The score function to guide gradient descent of the model is the statistical deviance of the log-likelihood, 
+            given with the following formula:
+        </div>
+        <math-block>Dev = -2 \times LL(x,y)</math-block>
+        <math-block>LL(x,y) = \sum_{{ '{' }}i=1{{ '}' }}^n y_i \log\left(\sigma(w^Tx_i+b)\right)+ (1-y_i) \log\left(1-\sigma(w^Tx_i+b)\right)</math-block>
+
+        <h3>Results</h3>
+        <div class="text">
+            The model minimized the loss through gradient descent of the binomial deviance function, and through boosting 
+            by sequential training of decision trees created by evaluation by Friedman MSE. The model was then evaluated 
+            over the Mathews Correlation Coefficient (MCC) on a validation data set, to gauge accuracy on the test data. 
+            The baseline score for random guessing is a score of 0.0, and the final test MCC score was 0.17393.
+        </div>
+    </ng-container>
+    <ng-container project-footer>
+        <h3 class="tech_title">Technologies Used:</h3>
+        <ol>
+            <li>Python</li>
+            <li>Gradient Boosted Decision Trees</li>
+            <li>Statistical Analysis (MCC, Deviance)</li>
+            <li>One-Hot Encoding</li>
+            <li>Feature Normalization</li>
+        </ol>
+    </ng-container>
+</project-popup>

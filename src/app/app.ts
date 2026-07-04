@@ -15,5 +15,8 @@ export class App {
     readonly theme = inject(Theme);
     protected readonly title = signal('Eric Durbin - Software Engineer');
     pages = pages;
-    showWIP: boolean = true;
+
+    // controls whether the wip banner is shown
+    // I set it to false because I'm satisfied for now with the initial project outlines
+    showWIP: boolean = false; // Set to true to show the WIP banner
 }

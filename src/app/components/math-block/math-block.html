@@ -1,0 +1,8 @@
+@if (!renderedMath()) {
+    <span #source class="latex-source">
+        <ng-content></ng-content>
+    </span>
+}
+@if(renderedMath()) {
+    <div [innerHTML]="renderedMath() | safeHtml"></div>
+}

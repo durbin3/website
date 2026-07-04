@@ -1,0 +1,48 @@
+<project-popup>
+    <ng-container project-title>Fake Review Detection</ng-container>
+    <ng-container project-subtitle>
+        View source code: <a class="github" href="https://github.com/durbin3/fake-review-detection">Github Repo</a>
+    </ng-container>
+    <ng-container project-content>
+        <h3>Project Overview</h3>
+        <div class="text">
+            The task was to predict whether a given review for an online store product was fake or real given a handful of data. 
+            The training data was composed of: the review itself, a numeric rating from 1-5 (inclusive), the category the review 
+            was posted to, and a value indicating whether the review was fake (0) or real (1). The test dataset was identical to 
+            the training set in terms of categories, except for the exclusion of the true values of whether the review was fake.
+        </div>
+
+        <h3>Model Architecture</h3>
+        <div class="text">
+            The model used for prediction was a logistic regression (LR) model, with L2 regularization. The model space was 
+            represented by the value of the weight and bias of the LR. The input to the model was a vectorized list of TF-IDF 
+            features generated from the words in the reviews of the test dataset, along with the rating – not normalized, to 
+            give it slightly more weight in the LR. The output of the model was a probability that the review is fake, which 
+            would be translated to a 1 if the probability was greater than or equal to .5, or a 0 otherwise.
+        </div>
+
+        <h3>Loss Function</h3>
+        <div class="text">
+            The score function of the model is the negative log-likelihood with L2 regularization, given with the following formula:
+        </div>
+        <math-block>NLL = -C\sum_{{ '{' }}i=1{{ '}' }}^n y_i \log\left(\sigma(w^Tx_i+b)\right)+ (1-y_i) \log\left(1-\sigma(w^Tx_i+b)\right)+\frac{{ '{' }}1{{ '}' }}{{ '{' }}2{{ '}' }}w^Tw</math-block>
+
+        <h3>Results</h3>
+        <div class="text">
+            The logistic regression minimized the negative log likelihood using gradient descent over the likelihood function 
+            to produce a possible model, and each model was evaluated over the AUC score on a validation dataset to gauge the 
+            accuracy of the model on the test set. The baseline score for random guessing is a score of 0.50, and the final 
+            test AUC score was 0.9124.
+        </div>
+    </ng-container>
+    <ng-container project-footer>
+        <h3 class="tech_title">Technologies Used:</h3>
+        <ol>
+            <li>Python</li>
+            <li>Logistic Regression with L2 Regularization</li>
+            <li>TF-IDF Feature Vectorization</li>
+            <li>Gradient Descent</li>
+            <li>AUC Evaluation Metric</li>
+        </ol>
+    </ng-container>
+</project-popup>
