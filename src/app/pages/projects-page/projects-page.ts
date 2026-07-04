@@ -5,6 +5,7 @@ import { Srgan } from '../../projects/srgan/srgan';
 import { Harmony } from '../../projects/harmony/harmony';
 import { AlgoTrading } from '../../projects/algo-trading/algo-trading';
 import { LoanPrediction } from '../../projects/loan-prediction/loan-prediction';
+import { Synergi } from '../../projects/synergi/synergi';
 
 @Component({
     selector: 'app-projects-page',
@@ -34,6 +35,7 @@ export class ProjectsPage {
         {
             title: 'Collaborative Code Editor',
             description: 'Web-based real-time collaborative code editor with github-integration.',
+            projectComponent: Synergi
         },
         {
             title: 'ML Training Optimization',

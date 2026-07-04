@@ -1,0 +1,68 @@
+<project-popup>
+    <ng-container project-title>Synergi</ng-container>
+    <ng-container project-subtitle>
+        View source code: <a class="github" href="https://github.com/legalian/synergi">Github Repo</a>
+    </ng-container>
+    <ng-container project-content>
+        <h3>Project Description</h3>
+        <div class="text">
+            Synergi is a real-time collaborative code editor with GitHub integration. 
+            Users can log into the website through GitHub OAuth, and after allowing API 
+            access to Synergi, they can import a project from GitHub into the editor. 
+            This allows them to use the in-built code editor to edit any file in the imported 
+            repository in real time, simultaneously with other users. Each user can see updates 
+            in real time and can commit/push changes back to the GitHub repository.
+        </div>
+
+        <h3>Architecture</h3>
+        <div class="text">
+            Behind the scenes, file synchronization happens in real time with each change
+            being verified to prevent desynchronization between users.
+            The files are loaded onto a server-side database 
+            where all changes are stored until they are pushed to GitHub. 
+            The website itself is a Flask app hosted on Heroku, constructed using Jinja
+            templating with a SQLAlchemy database.
+        </div>
+
+        <h3>Real-time Collaboration</h3>
+        <div class="text">
+            The collaborative editing system uses operational transformation to handle
+            concurrent edits from multiple users. When a user makes a change, it's transformed
+            against any other pending changes before being applied, ensuring consistency across
+            all clients. This approach prevents conflicts that would otherwise occur when two
+            users edit the same document simultaneously.
+        </div>
+
+        <h3>GitHub Integration</h3>
+        <div class="text">
+            The GitHub OAuth flow allows users to authenticate securely without sharing
+            their credentials. Once authenticated, users can browse their repositories,
+            select projects to import, and manage the full Git workflow directly from
+            the Synergi interface. The application handles cloning repositories, tracking
+            changes, and pushing commits back to GitHub seamlessly.
+        </div>
+
+        <h3>Screenshots</h3>
+        <div id="image-container">
+            <img src="assets/images/homepage.PNG">
+            <img src="assets/images/login.PNG">
+            <img src="assets/images/projects.PNG">
+            <img src="assets/images/github.PNG">
+            <img src="assets/images/create_new.png">
+            <img src="assets/images/editor.PNG">
+        </div>
+    </ng-container>
+    <ng-container project-footer>
+        <h3 class="tech_title">Technologies Used:</h3>
+        <ol>
+            <li>Python</li>
+            <li>Flask</li>
+            <li>SQLAlchemy</li>
+            <li>PostgreSQL</li>
+            <li>HTML/CSS</li>
+            <li>JavaScript</li>
+            <li>Jinja Templating</li>
+            <li>GitHub OAuth API</li>
+        </ol>
+    </ng-container>
+</project-popup>
