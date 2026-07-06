@@ -8,7 +8,6 @@ import { SafeHtmlPipe } from '../../pipes/safe-html.pipe';
     imports: [SafeHtmlPipe],
     templateUrl: './math-block.html',
     styleUrl: './math-block.scss',
-    encapsulation: ViewEncapsulation.None
 })
 export class MathBlock implements AfterViewChecked {
     private latexRenderer = inject(LatexRenderer);
@@ -28,6 +27,7 @@ export class MathBlock implements AfterViewChecked {
             try {
                 this.renderedMath.set(this.latexRenderer.renderToString(latexContent, {
                     displayMode: true,
+                    output: 'mathml', // only render the latex component, not the html approximation
                     throwOnError: true
                 }));
                 this.hasRendered.set(true);
