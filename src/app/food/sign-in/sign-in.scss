@@ -1,0 +1,36 @@
+@use '../tokens';
+
+:host {
+    @include tokens.tokens;
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+}
+
+:host-context(.dark-mode) {
+    @include tokens.dark-tokens;
+}
+
+.card {
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    border-radius: var(--mat-sys-corner-medium);
+    box-shadow: var(--mat-sys-level1);
+    color: var(--food-text);
+    background-color: var(--food-surface);
+}
+
+h1 {
+    margin: 0 0 8px;
+    font: var(--mat-sys-headline-small);
+}
+
+.error {
+    margin: 0;
+    color: var(--food-danger);
+    font: var(--mat-sys-body-medium);
+}

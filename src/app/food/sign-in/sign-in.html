@@ -1,0 +1,48 @@
+<form class="card" (ngSubmit)="submit()">
+    <h1>Food Dashboard</h1>
+    @if (!auth.connected) {
+        <p class="error" role="alert">Sign-in isn't connected on this build</p>
+    } @else if (step() === 'sign-in') {
+        <mat-form-field>
+            <mat-label>Email</mat-label>
+            <input
+                matInput
+                type="email"
+                name="email"
+                autocomplete="username"
+                required
+                [(ngModel)]="email"
+            />
+        </mat-form-field>
+        <mat-form-field>
+            <mat-label>Password</mat-label>
+            <input
+                matInput
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required
+                [(ngModel)]="password"
+            />
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="busy()">Sign in</button>
+    } @else {
+        <mat-form-field>
+            <mat-label>New password</mat-label>
+            <input
+                matInput
+                type="password"
+                name="new-password"
+                autocomplete="new-password"
+                minlength="16"
+                required
+                [(ngModel)]="newPassword"
+            />
+            <mat-hint>16 or more characters</mat-hint>
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="busy()">Save password</button>
+    }
+    @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+    }
+</form>

@@ -23,6 +23,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePage)
     },
     {
+        // Login-gated food dashboard. Not in `pages`, so it has no link in the site nav.
+        path: 'food',
+        loadChildren: () => import('./food/food.routes').then((m) => m.foodRoutes),
+    },
+    {
         path: '', redirectTo: '/home', pathMatch: 'full'
     },
 ];

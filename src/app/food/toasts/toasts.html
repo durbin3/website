@@ -1,0 +1,22 @@
+<div class="toasts" aria-live="polite">
+    @for (toast of toasts.shown(); track toast.id) {
+        <div
+            class="toast"
+            [class.error]="toast.error"
+            [attr.role]="toast.error ? 'alert' : 'status'"
+        >
+            <span class="text">{{ toast.text }}</span>
+            @if (toast.link; as link) {
+                <a matButton [routerLink]="link.to" (click)="toasts.dismiss(toast.id)">
+                    {{ link.label }}
+                </a>
+            }
+            @if (toast.undo) {
+                <button matButton (click)="undo(toast)">Undo</button>
+            }
+            <button matIconButton aria-label="Dismiss" (click)="toasts.dismiss(toast.id)">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+    }
+</div>

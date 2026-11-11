@@ -1,0 +1,60 @@
+<header class="bar">
+    <span class="name">Food</span>
+    <nav class="links" aria-label="Dashboard">
+        @for (page of pages; track page.path) {
+            <a
+                matButton="filled"
+                [routerLink]="page.path || './'"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+            >
+                {{ page.label }}
+            </a>
+        }
+    </nav>
+    <button
+        matIconButton
+        [matTooltip]="dark() ? 'Light mode' : 'Dark mode'"
+        [attr.aria-label]="dark() ? 'Light mode' : 'Dark mode'"
+        (click)="toggleTheme()"
+    >
+        <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
+    </button>
+    @if (!local) {
+        <button matIconButton matTooltip="Sign out" aria-label="Sign out" (click)="signOut()">
+            <span class="material-symbols-outlined">logout</span>
+        </button>
+    }
+</header>
+
+<main class="page">
+    <router-outlet />
+</main>
+
+<nav class="tabs" aria-label="Dashboard">
+    @for (page of tabs; track page.path) {
+        <a
+            class="tab"
+            [routerLink]="page.path || './'"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+        >
+            <span class="material-symbols-outlined">{{ page.icon }}</span>
+            {{ page.short }}
+        </a>
+    }
+    <button class="tab" [class.active]="moreActive()" [matMenuTriggerFor]="moreMenu">
+        <span class="material-symbols-outlined">more_horiz</span>
+        More
+    </button>
+    <mat-menu #moreMenu="matMenu" yPosition="above">
+        @for (page of more; track page.path) {
+            <a mat-menu-item [routerLink]="page.path">
+                <span class="material-symbols-outlined">{{ page.icon }}</span>
+                {{ page.label }}
+            </a>
+        }
+    </mat-menu>
+</nav>
+
+<food-toasts />

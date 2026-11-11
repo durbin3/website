@@ -1,0 +1,30 @@
+// Dashboard color tokens (HANDOFF.md section 12), expressed in the site's Material theme so
+// the dashboard follows the site's light and dark modes. Screens use these, never raw colors.
+// Include on the host of a top-level dashboard component; children inherit.
+@mixin tokens {
+    --food-bg: var(--mat-sys-surface-container);
+    --food-surface: var(--mat-sys-surface);
+    --food-text: var(--mat-sys-on-surface);
+    --food-muted: var(--mat-sys-on-surface-variant);
+    --food-border: var(--mat-sys-outline-variant);
+    --food-accent: var(--mat-sys-primary);
+    --food-accent-text: var(--mat-sys-on-primary);
+    --food-danger: var(--mat-sys-error);
+    --food-error: var(--mat-sys-error-container);
+    --food-error-text: var(--mat-sys-on-error-container);
+
+    // The site theme has no caution or "added" colors, so these keep the handoff's values.
+    --food-warn: #9a5a00;
+    --food-warn-bg: #fff1d6;
+    --food-changed: #fff4d6;
+    --food-highlight: #fff4d6;
+    --food-added: #e6f4e6;
+}
+
+@mixin dark-tokens {
+    --food-warn: #f0b45a;
+    --food-warn-bg: #3d3420;
+    --food-changed: #3d3420;
+    --food-highlight: #3d3420;
+    --food-added: #22362a;
+}

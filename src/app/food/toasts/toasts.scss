@@ -1,0 +1,60 @@
+@use '@angular/material' as mat;
+
+.toasts {
+    position: fixed;
+    left: 0;
+    right: 0;
+    // Sits above the phone tab bar; the shell sets the height to 0 on wide screens.
+    bottom: calc(var(--food-tabbar-height, 0px) + 16px);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    pointer-events: none;
+}
+
+.toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 480px;
+    padding: 4px 4px 4px 16px;
+    border-radius: var(--mat-sys-corner-medium);
+    box-shadow: var(--mat-sys-level3);
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-inverse-on-surface);
+    background-color: var(--mat-sys-inverse-surface);
+    @include mat.button-overrides(
+        (
+            text-label-text-color: var(--mat-sys-inverse-primary),
+        )
+    );
+    @include mat.icon-button-overrides(
+        (
+            icon-color: var(--mat-sys-inverse-on-surface),
+        )
+    );
+
+    &.error {
+        color: var(--food-error-text);
+        background-color: var(--food-error);
+        @include mat.button-overrides(
+            (
+                text-label-text-color: var(--food-error-text),
+            )
+        );
+        @include mat.icon-button-overrides(
+            (
+                icon-color: var(--food-error-text),
+            )
+        );
+    }
+}
+
+.text {
+    flex-grow: 1;
+    padding: 8px 0;
+}

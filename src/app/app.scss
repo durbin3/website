@@ -21,6 +21,10 @@
     flex-grow: 1;
     width: 80%;
     margin: auto;
+
+    &.full-width {
+        width: 100%;
+    }
 }
 
 /* Styles for the work in progress notification container */

@@ -1,0 +1,128 @@
+@use '@angular/material' as mat;
+@use '../tokens';
+
+// Below this width the top links give way to the bottom tab bar.
+$phone: 700px;
+$tabbar-height: 64px;
+
+:host {
+    @include tokens.tokens;
+    --food-tabbar-height: 0px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    color: var(--food-text);
+    background-color: var(--food-bg);
+
+    @media (max-width: $phone) {
+        --food-tabbar-height: calc(#{$tabbar-height} + env(safe-area-inset-bottom));
+    }
+}
+
+:host-context(.dark-mode) {
+    @include tokens.dark-tokens;
+}
+
+// Same look as the site's nav bar (src/app/nav/nav.scss).
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    color: var(--food-accent-text);
+    background-color: var(--food-accent);
+    @include mat.button-overrides(
+        (
+            filled-container-color: var(--food-accent),
+            filled-state-layer-color: var(--food-accent),
+            filled-ripple-color: var(--mat-sys-primary-container),
+        )
+    );
+    @include mat.icon-button-overrides(
+        (
+            icon-color: var(--food-accent-text),
+            state-layer-color: var(--mat-sys-primary-container),
+        )
+    );
+
+    .active {
+        color: var(--mat-sys-on-primary-container);
+        @include mat.button-overrides(
+            (
+                filled-container-color: var(--mat-sys-primary-container),
+            )
+        );
+    }
+}
+
+.name {
+    flex-grow: 1;
+    font: var(--mat-sys-title-medium);
+}
+
+.links {
+    display: flex;
+
+    @media (max-width: $phone) {
+        display: none;
+    }
+}
+
+.page {
+    flex-grow: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 16px 16px calc(var(--food-tabbar-height) + 16px);
+    box-sizing: border-box;
+}
+
+.tabs {
+    display: none;
+
+    @media (max-width: $phone) {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 99;
+        display: flex;
+        height: $tabbar-height;
+        padding-bottom: env(safe-area-inset-bottom);
+        background-color: var(--food-surface);
+        border-top: 1px solid var(--food-border);
+    }
+}
+
+.tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-decoration: none;
+    font: var(--mat-sys-label-medium);
+    color: var(--food-muted);
+
+    .material-symbols-outlined {
+        padding: 2px 16px;
+        border-radius: var(--mat-sys-corner-full);
+    }
+
+    // The current page shows on the tab itself: a filled pill behind its icon.
+    &.active {
+        color: var(--food-text);
+
+        .material-symbols-outlined {
+            color: var(--mat-sys-on-primary-container);
+            background-color: var(--mat-sys-primary-container);
+        }
+    }
+}
