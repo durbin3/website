@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { mealParts } from '../lib/meals';
 import { Cooked, Meal, MealPart, Recipe, StockChange } from '../lib/model';
-import { cookingChanges } from '../lib/stock';
+import { cookingChanges, reverseStockChanges } from '../lib/stock';
 import { Toasts } from '../toasts/toasts';
 import { Planning } from './planning';
 import { Change, FoodStore, edit, put, remove } from './store';
@@ -77,6 +77,26 @@ export class FoodActions {
         const name = this.store.recipesById()[made.recipeId]?.name ?? 'Meal';
         this.toasts.show(`${name} cooked`, { undo });
         return cooked;
+    }
+
+    /**
+     * Take back "cooked": the history entry goes, and what cooking took returns to stock.
+     * Refused if that stock has been edited since, so a later correction is never overwritten.
+     */
+    uncook(meal: Meal): void {
+        const cooked = this.store.cooked().find((c) => c.id === meal.cookedId);
+        if (!cooked) return;
+        const back = reverseStockChanges(this.store.stock(), cooked.stockChanges ?? []);
+        if (!back) return this.toasts.error('On hand has changed since, so it can’t be undone');
+        void this.store.change(
+            remove('cooked', cooked.id),
+            ...back.map(stockChange),
+            edit<Meal>('meal', meal.id, (m) => {
+                if (!m) return m;
+                const { cookedId: _, ...rest } = m;
+                return rest;
+            }),
+        );
     }
 
     /** A past meal that wasn't made. It never touches stock. */

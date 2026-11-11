@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth.guard';
 import { EmptyPage } from './empty-page/empty-page';
 import { Grocery } from './grocery/grocery';
+import { Plan } from './plan/plan';
 import { Library } from './recipes/library';
 import { RecipeView } from './recipes/recipe-view';
 import { FoodShell } from './shell/shell';
@@ -42,11 +43,12 @@ export const foodRoutes: Routes = [
         children: [
             { path: '', pathMatch: 'full', title: 'Recipes · Food Dashboard', component: Library },
             { path: 'recipe/:id', component: RecipeView },
+            { path: 'plan', title: 'Meal plan · Food Dashboard', component: Plan },
             { path: 'grocery', title: 'Grocery list · Food Dashboard', component: Grocery },
             { path: 'storage', title: 'On hand · Food Dashboard', component: Storage },
             { path: 'storage/:tab', title: 'On hand · Food Dashboard', component: Storage },
             ...foodPages
-                .filter((page) => page.path && !['grocery', 'storage'].includes(page.path))
+                .filter((page) => page.path && !['plan', 'grocery', 'storage'].includes(page.path))
                 .map((page) => ({
                     path: page.path,
                     title: `${page.label} · Food Dashboard`,

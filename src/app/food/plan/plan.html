@@ -1,0 +1,313 @@
+<header class="bar">
+    <button class="btn" aria-label="Previous cycle" (click)="move(-1)">‹</button>
+    <div class="when">
+        <strong>{{ range() }}</strong>
+        <span class="muted">Shopping {{ shopping() }}</span>
+    </div>
+    <button class="btn" aria-label="Next cycle" (click)="move(1)">›</button>
+    @if (cycle() !== planning.current()) {
+        <button class="link" (click)="planning.open(null)">Current cycle</button>
+    }
+    <a class="btn" routerLink="/food/grocery">Grocery list →</a>
+</header>
+
+<ng-template #card let-c let-leftover="leftover">
+    <button
+        class="meal"
+        [class.leftover]="leftover"
+        [class.done]="c.cooked || c.meal.skipped"
+        [class.open]="open()?.meal?.id === c.meal.id"
+        (click)="show(c)"
+    >
+        <span class="name">
+            @if (leftover) {
+                ↺
+            }
+            {{ c.name }} <span class="muted">{{ leftover ? '' : c.sides }}</span>
+        </span>
+        @if (!leftover) {
+            <span class="facts muted">
+                @if (c.effort) {
+                    <span [class.warn]="c.over">effort {{ c.effort }}</span>
+                }
+                @for (fact of c.facts; track fact) {
+                    <span>{{ fact }}</span>
+                }
+                @if (c.warnings.length) {
+                    <span class="warn" [matTooltip]="c.warnings.join('. ')">⚠</span>
+                }
+                @if (c.cooked) {
+                    <span>✓ cooked</span>
+                }
+                @if (c.meal.skipped) {
+                    <span>skipped</span>
+                }
+            </span>
+        }
+    </button>
+</ng-template>
+
+<div class="layout">
+    <section class="picked">
+        <h2>Meals <span class="muted">{{ summary() }}</span></h2>
+        <form class="add" (submit)="$event.preventDefault(); add(recipeName)">
+            <input
+                #recipeName
+                class="field"
+                list="food-plan-recipes"
+                placeholder="Add a meal"
+                aria-label="Recipe to add"
+            />
+            <datalist id="food-plan-recipes">
+                @for (r of mains(); track r.id) {
+                    <option [value]="r.name"></option>
+                }
+            </datalist>
+            <button class="btn">Add</button>
+            <button
+                class="btn"
+                type="button"
+                matTooltip="Named by what's typed"
+                (click)="addTakeout(recipeName)"
+            >
+                🥡 Takeout
+            </button>
+        </form>
+
+        @if (suggestions().length) {
+            <h3>Suggested</h3>
+            @for (s of suggestions(); track s.recipe.id) {
+                <button class="meal suggested" (click)="addRecipe(s.recipe)">
+                    <span class="name">+ {{ s.recipe.name }}</span>
+                    <span class="facts muted">{{ s.reason }}</span>
+                </button>
+            }
+        }
+
+        @if (unplaced().length) {
+            <h3>
+                To place
+                <button class="link" (click)="placeAll()">Place all</button>
+            </h3>
+            @for (c of unplaced(); track c.meal.id) {
+                <div class="with-action">
+                    <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: c }" />
+                    @if (c.suggested) {
+                        <button class="btn" (click)="place(c.meal, c.suggested)">
+                            {{ formatShortDay(c.suggested) }}
+                        </button>
+                    }
+                </div>
+            }
+        }
+
+        @if (leftoversToPlace().length) {
+            <h3>Leftovers to place</h3>
+            @for (c of leftoversToPlace(); track c.meal.id) {
+                <ng-container
+                    [ngTemplateOutlet]="card"
+                    [ngTemplateOutletContext]="{ $implicit: c, leftover: true }"
+                />
+            }
+        }
+    </section>
+
+    <section class="calendar">
+        @for (week of weeks(); track $index) {
+            <div class="week">
+                <h2>Week {{ $index + 1 }}</h2>
+                @for (d of week; track d.day.date) {
+                    <div class="day" [class.past]="d.past" [class.today]="d.today" [class.rest]="!d.day.cook">
+                        <div class="day-head">
+                            <strong>{{ d.label }}</strong>
+                            <label class="cook" matTooltip="Cook this day">
+                                <input
+                                    type="checkbox"
+                                    [checked]="d.day.cook"
+                                    (change)="setDay(d.day, { cook: $any($event.target).checked })"
+                                />
+                            </label>
+                            <select
+                                class="field effort"
+                                aria-label="Effort up to"
+                                [disabled]="!d.day.cook"
+                                (change)="setDay(d.day, { effort: +$any($event.target).value })"
+                            >
+                                @for (e of efforts; track e) {
+                                    <option [value]="e" [selected]="e === d.day.effort">≤ {{ e }}</option>
+                                }
+                            </select>
+                            @if (d.day.custom) {
+                                <button class="link" aria-label="Back to usual" (click)="resetDay(d.day)">↺</button>
+                            }
+                        </div>
+                        @for (note of d.thaw; track note) {
+                            <p class="thaw">❄ {{ note }}</p>
+                        }
+                        @for (c of d.cards; track c.meal.id) {
+                            <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: c }" />
+                            @if (c.ask) {
+                                <div class="ask">
+                                    <span class="muted">Cooked?</span>
+                                    <button class="btn" (click)="cook(c.meal)">Cooked</button>
+                                    <button class="btn" (click)="actions.skip(c.meal)">Skipped</button>
+                                </div>
+                            }
+                        }
+                        @for (c of d.leftovers; track c.meal.id) {
+                            <ng-container
+                                [ngTemplateOutlet]="card"
+                                [ngTemplateOutletContext]="{ $implicit: c, leftover: true }"
+                            />
+                        }
+                        @if (d.suggestion; as c) {
+                            <button class="meal dashed" (click)="place(c.meal, d.day.date)">
+                                <span class="name">{{ c.name }}</span>
+                                <span class="facts muted">suggested</span>
+                            </button>
+                        } @else if (d.leftoverSuggestion; as c) {
+                            <button class="meal dashed" (click)="addLeftover(c.meal, d.day.date)">
+                                <span class="name">↺ {{ c.name }}</span>
+                                <span class="facts muted">leftovers</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@if (meals().length) {
+    <button class="link clear" (click)="clear()">Clear these two weeks</button>
+}
+
+@if (open(); as c) {
+    <aside class="panel" aria-label="Meal">
+        <div class="panel-head">
+            @if (c.meal.takeout) {
+                <input
+                    class="field title"
+                    aria-label="Takeout name"
+                    [value]="c.meal.takeout"
+                    (change)="rename(c.meal, $any($event.target).value)"
+                />
+            } @else {
+                <a class="title" [routerLink]="['/food/recipe', c.meal.recipeId]">{{ c.name }}</a>
+            }
+            <button class="link close" aria-label="Close" (click)="show(null)">×</button>
+        </div>
+
+        @for (w of c.warnings; track w) {
+            <p class="thaw">⚠ {{ w }}</p>
+        }
+
+        <div class="fields">
+            <label>
+                Day
+                <select class="field" (change)="place(c.meal, $any($event.target).value || null)">
+                    <option value="" [selected]="!c.meal.date">Not on a day</option>
+                    @for (d of days(); track d.date) {
+                        <option [value]="d.date" [selected]="d.date === c.meal.date">
+                            {{ formatDay(d.date) }}{{ d.budget ? ' · ≤ ' + d.budget : ' · no cooking' }}
+                        </option>
+                    }
+                </select>
+            </label>
+            @if (!c.meal.takeout) {
+                <label>
+                    Scale ×
+                    <input
+                        class="field scale"
+                        type="number"
+                        min="0.25"
+                        step="0.25"
+                        [value]="c.meal.scale"
+                        (change)="setScale(c.meal, $any($event.target).value)"
+                    />
+                </label>
+                <span class="muted">{{ openServings() }}</span>
+            }
+        </div>
+
+        @if (!c.meal.takeout) {
+            <div class="chips">
+                @for (s of c.meal.sides ?? []; track s.recipeId) {
+                    <button class="chip on" (click)="removeSide(c.meal, s.recipeId)">
+                        {{ nameOf(s.recipeId) }} ×
+                    </button>
+                }
+                @if (sideChoices().length) {
+                    <select class="field" aria-label="Add a side" (change)="addSide(c.meal, $any($event.target).value); $any($event.target).value = ''">
+                        <option value="">+ Side</option>
+                        @for (r of sideChoices(); track r.id) {
+                            <option [value]="r.id">{{ r.name }}</option>
+                        }
+                    </select>
+                }
+            </div>
+
+            @if (c.meal.date) {
+                <div class="chips">
+                    @for (date of c.meal.leftovers ?? []; track date) {
+                        <button class="chip on" (click)="removeLeftover(c.meal, date)">
+                            ↺ {{ formatShortDay(date) }} ×
+                        </button>
+                    }
+                    @if (leftoverChoices().length) {
+                        <select class="field" aria-label="Add a leftover night" (change)="addLeftover(c.meal, $any($event.target).value); $any($event.target).value = ''">
+                            <option value="">+ Leftovers</option>
+                            @for (date of leftoverChoices(); track date) {
+                                <option [value]="date">{{ formatDay(date) }}</option>
+                            }
+                        </select>
+                    }
+                </div>
+            }
+        }
+
+        @if (openCooked(); as made) {
+            <div class="fields">
+                @for (person of people(); track person) {
+                    <label>
+                        {{ person }}
+                        <food-stars
+                            [score]="made.ratings?.[person]"
+                            (pick)="actions.rate(made.id, person, $event)"
+                        />
+                    </label>
+                }
+                <input
+                    class="field"
+                    placeholder="Note"
+                    aria-label="Rating note"
+                    [value]="made.ratingNote ?? ''"
+                    (change)="actions.rateNote(made.id, $any($event.target).value)"
+                />
+            </div>
+        }
+
+        <div class="panel-actions">
+            @if (c.cooked) {
+                <button
+                    class="btn"
+                    matTooltip="Puts its ingredients back in On hand"
+                    (click)="actions.uncook(c.meal)"
+                >
+                    Not cooked
+                </button>
+            } @else if (c.meal.recipeId && c.meal.date) {
+                <button
+                    class="btn primary"
+                    matTooltip="Takes its ingredients out of On hand"
+                    (click)="cook(c.meal)"
+                >
+                    Cooked
+                </button>
+            }
+            @if (!c.cooked) {
+                <button class="btn danger" (click)="removeMeal(c)">Remove</button>
+            }
+        </div>
+    </aside>
+}
