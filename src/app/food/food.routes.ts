@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth.guard';
-import { EmptyPage } from './empty-page/empty-page';
 import { Grocery } from './grocery/grocery';
 import { Plan } from './plan/plan';
+import { Ingredients } from './ingredients/ingredients';
 import { Library } from './recipes/library';
 import { RecipeView } from './recipes/recipe-view';
 import { FoodShell } from './shell/shell';
+import { SettingsPage } from './settings/settings';
 import { SignIn } from './sign-in/sign-in';
 import { Storage } from './storage/storage';
 
@@ -39,7 +40,6 @@ export const foodRoutes: Routes = [
         path: '',
         component: FoodShell,
         canActivate: [signedIn],
-        // Screens not built yet are an empty state.
         children: [
             { path: '', pathMatch: 'full', title: 'Recipes · Food Dashboard', component: Library },
             { path: 'recipe/:id', component: RecipeView },
@@ -47,13 +47,9 @@ export const foodRoutes: Routes = [
             { path: 'grocery', title: 'Grocery list · Food Dashboard', component: Grocery },
             { path: 'storage', title: 'On hand · Food Dashboard', component: Storage },
             { path: 'storage/:tab', title: 'On hand · Food Dashboard', component: Storage },
-            ...foodPages
-                .filter((page) => page.path && !['plan', 'grocery', 'storage'].includes(page.path))
-                .map((page) => ({
-                    path: page.path,
-                    title: `${page.label} · Food Dashboard`,
-                    component: EmptyPage,
-                })),
+            { path: 'ingredients', title: 'Ingredients · Food Dashboard', component: Ingredients },
+            { path: 'ingredients/:id', title: 'Ingredients · Food Dashboard', component: Ingredients },
+            { path: 'settings', title: 'Settings · Food Dashboard', component: SettingsPage },
         ],
     },
 ];

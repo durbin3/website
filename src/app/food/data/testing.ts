@@ -34,7 +34,13 @@ export class MemoryBackend implements FoodBackend {
 
 /** Set up the testing module over `backend` and load the store. */
 export async function openStore(backend: MemoryBackend): Promise<FoodStore> {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: FOOD_BACKEND, useValue: backend }] });
+    TestBed.configureTestingModule({
+        providers: [
+            // Any link a screen follows goes nowhere, quietly.
+            provideRouter([{ path: '**', children: [] }]),
+            { provide: FOOD_BACKEND, useValue: backend },
+        ],
+    });
     const store = TestBed.inject(FoodStore);
     await store.load();
     return store;

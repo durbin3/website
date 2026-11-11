@@ -1,0 +1,209 @@
+<section class="list" [class.hidden-on-phone]="selected()">
+    <input
+        class="field"
+        type="search"
+        aria-label="Filter ingredients"
+        [placeholder]="'Filter ' + entries().length + ' ingredients'"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+    />
+    <div class="chips">
+        @for (f of filters(); track f.key) {
+            <button class="chip" [class.warn]="f.warn" [class.on]="f.key === filter()" (click)="filter.set(f.key)">
+                {{ f.label }} <span class="count">{{ f.count }}</span>
+            </button>
+        }
+    </div>
+    <ul class="names">
+        @for (e of shown(); track e.id) {
+            <li>
+                <a
+                    [routerLink]="['/food/ingredients', e.id]"
+                    [class.current]="e.id === id()"
+                    [class.muted]="e.info.notListed"
+                    [class.warn]="attention(e)"
+                >
+                    {{ e.info.name }}
+                    @if (filter() === 'duplicates') {
+                        <span class="muted">/ {{ nameOf(e.duplicates[0]) }}</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+@if (selected(); as e) {
+    <section class="panel">
+        <a class="back" routerLink="/food/ingredients">‹ Ingredients</a>
+        <input
+            class="field title"
+            aria-label="Name"
+            [value]="e.info.name"
+            [disabled]="e.unregistered"
+            (change)="rename(e, $any($event.target).value)"
+        />
+        <p class="muted id">
+            {{ e.id }} · {{ e.recipes }} recipes
+            @if (e.unregistered) {
+                <span class="pill warn">not registered</span>
+                <button class="link" (click)="register(e)">Register</button>
+            }
+        </p>
+        @if (problem()) {
+            <p class="problem" role="alert">{{ problem() }}</p>
+        }
+
+        @if (!e.unregistered) {
+            @for (other of lookAlikes(); track other.id) {
+                <div class="same">
+                    <span>Same as {{ other.info.name }}?</span>
+                    <button class="btn" (click)="merge(other, e.id)">Keep “{{ e.info.name }}”</button>
+                    <button class="btn" (click)="merge(e, other.id)">Keep “{{ other.info.name }}”</button>
+                    <button class="btn" (click)="separate(e, other)">Separate</button>
+                </div>
+            }
+
+            <h3>Grocery list</h3>
+            <div class="grid">
+                <label for="ing-section">Section</label>
+                <select id="ing-section" class="field" (change)="set(e, { section: $any($event.target).value })">
+                    <option value="" [selected]="!e.info.section">Other</option>
+                    @for (s of sections; track s[0]) {
+                        <option [value]="s[0]" [selected]="s[0] === e.info.section">{{ s[1] }}</option>
+                    }
+                </select>
+                <span title="A pack size means whole packs; a unit alone totals in that unit">Sold as</span>
+                <span class="pair">
+                    <input
+                        #packQty
+                        class="field"
+                        placeholder="any"
+                        aria-label="Pack amount"
+                        [value]="e.info.purchase?.qty ?? ''"
+                        (change)="setPurchase(e, packQty.value, packUnit.value)"
+                    />
+                    <input
+                        #packUnit
+                        class="field"
+                        placeholder="unit"
+                        aria-label="Pack unit"
+                        [value]="e.info.purchase?.unit ?? ''"
+                        (change)="setPurchase(e, packQty.value, packUnit.value)"
+                    />
+                </span>
+                <span></span>
+                <span class="toggles">
+                    <label title="Had or not; no amounts tracked">
+                        <input
+                            type="checkbox"
+                            [checked]="e.info.staple"
+                            [disabled]="e.info.notListed"
+                            (change)="set(e, { staple: $any($event.target).checked })"
+                        />
+                        Staple
+                    </label>
+                    <label title="Left off the grocery list">
+                        <input
+                            type="checkbox"
+                            [checked]="e.info.notListed"
+                            (change)="set(e, { notListed: $any($event.target).checked })"
+                        />
+                        Hide
+                    </label>
+                </span>
+            </div>
+
+            <h3>Storage</h3>
+            <div class="grid">
+                <label for="ing-keeps">Keeps</label>
+                <span class="pair">
+                    <input
+                        id="ing-keeps"
+                        class="field"
+                        type="number"
+                        min="0"
+                        placeholder="—"
+                        [value]="e.info.shelfLifeDays ?? ''"
+                        (change)="setShelf(e, $any($event.target).value)"
+                    />
+                    <span class="muted">days</span>
+                </span>
+                <span></span>
+                <label>
+                    <input
+                        type="checkbox"
+                        [checked]="e.info.thaw"
+                        [disabled]="!e.info.shelfLifeDays"
+                        (change)="set(e, { thaw: $any($event.target).checked })"
+                    />
+                    Freezes after that
+                </label>
+            </div>
+
+            <h3 [class.warn]="e.needsConversion">
+                Units
+                @if (e.units.length) {
+                    <span class="muted">used in {{ e.units.join(', ') || 'each' }}</span>
+                }
+            </h3>
+            @for (c of e.info.conversions ?? []; track $index) {
+                <div class="rule">
+                    <input class="field" aria-label="Amount" [value]="c.qty" (change)="setConversion(e, $index, { qty: $any($event.target).value })" />
+                    <input class="field" aria-label="Unit" placeholder="each" [value]="c.unit" (change)="setConversion(e, $index, { unit: $any($event.target).value })" />
+                    <span>=</span>
+                    <input class="field" aria-label="Equals" [value]="c.equals" (change)="setConversion(e, $index, { equals: $any($event.target).value })" />
+                    <input class="field" aria-label="Other unit" placeholder="each" [value]="c.toUnit" (change)="setConversion(e, $index, { toUnit: $any($event.target).value })" />
+                    <button class="link x" aria-label="Remove conversion" (click)="removeConversion(e, $index)">×</button>
+                </div>
+            }
+            <button class="link" (click)="addConversion(e)">+ Conversion</button>
+
+            @for (r of e.info.showAs ?? []; track $index) {
+                <div class="rule">
+                    <span class="muted">Show in</span>
+                    <input #u class="field" aria-label="Unit" [value]="r.unit" (change)="setShowAs(e, $index, u.value, q.value, fu.value)" />
+                    <span class="muted">from</span>
+                    <input #q class="field" aria-label="From amount" placeholder="any" [value]="r.from?.qty ?? ''" (change)="setShowAs(e, $index, u.value, q.value, fu.value)" />
+                    <input #fu class="field" aria-label="From unit" [value]="r.from?.unit ?? ''" (change)="setShowAs(e, $index, u.value, q.value, fu.value)" />
+                    <button class="link x" aria-label="Remove" (click)="setShowAs(e, $index, '', '', '')">×</button>
+                </div>
+            }
+            <button class="link" (click)="addShowAs(e)">+ Show in</button>
+
+            <h3>Other names</h3>
+            <div class="chips">
+                @for (alias of e.info.aliases ?? []; track alias) {
+                    <button class="chip on" (click)="removeAlias(e, alias)">{{ alias }} ×</button>
+                }
+                <form (submit)="$event.preventDefault(); addAlias(e, alias)">
+                    <input #alias class="field" placeholder="Add a name" aria-label="Another name" />
+                </form>
+            </div>
+
+            @if (e.info.separateFrom?.length) {
+                <h3>Not the same as</h3>
+                <div class="chips">
+                    @for (other of e.info.separateFrom; track other) {
+                        <button class="chip on" (click)="unseparate(e, other)">{{ nameOf(other) }} ×</button>
+                    }
+                </div>
+            }
+
+            <footer>
+                <form (submit)="$event.preventDefault(); merge(e, into.value)">
+                    <select #into class="field" aria-label="Merge into">
+                        <option value="">Merge into…</option>
+                        @for (o of others(); track o.id) {
+                            <option [value]="o.id">{{ o.info.name }}</option>
+                        }
+                    </select>
+                    <button class="btn">Merge</button>
+                </form>
+                @if (e.unused) {
+                    <button class="btn danger" (click)="delete(e)">Delete</button>
+                }
+            </footer>
+        }
+    </section>
+}

@@ -1,0 +1,165 @@
+$phone: 700px;
+
+// A list and a panel side by side. On a phone they are separate screens: the list, or the
+// selected ingredient with a way back.
+:host {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+
+    @media (max-width: $phone) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    @media (max-width: $phone) {
+        &.hidden-on-phone {
+            display: none;
+        }
+    }
+}
+
+.names {
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+
+    a {
+        display: block;
+        padding: 8px 16px;
+        color: var(--food-text);
+        text-decoration: none;
+
+        &.warn {
+            color: var(--food-warn);
+        }
+
+        &.current {
+            color: var(--mat-sys-on-secondary-container);
+            background-color: var(--mat-sys-secondary-container);
+        }
+    }
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+}
+
+.back {
+    display: none;
+    text-decoration: none;
+
+    @media (max-width: $phone) {
+        display: block;
+    }
+}
+
+.title {
+    font: var(--mat-sys-title-large);
+}
+
+.id,
+.problem {
+    margin: 0;
+    font: var(--mat-sys-body-small);
+}
+
+.problem {
+    color: var(--food-danger);
+}
+
+h3 {
+    margin: 12px 0 0;
+    font: var(--mat-sys-label-large);
+    color: var(--food-muted);
+
+    &.warn {
+        color: var(--food-warn);
+    }
+
+    .muted {
+        font: var(--mat-sys-body-small);
+    }
+}
+
+.same {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: var(--mat-sys-corner-small);
+    color: var(--food-warn);
+    background-color: var(--food-warn-bg);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px 16px;
+    align-items: center;
+}
+
+.pair,
+.toggles,
+.rule,
+footer,
+footer form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.pair input,
+.rule input {
+    width: 84px;
+}
+
+label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.field {
+    padding: 6px 8px;
+    font: var(--mat-sys-body-medium);
+}
+
+.title.field {
+    padding: 6px 8px;
+    font: var(--mat-sys-title-large);
+}
+
+.x {
+    padding: 4px 8px;
+    text-decoration: none;
+    font-size: 18px;
+}
+
+footer {
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--food-border);
+
+    .danger {
+        color: var(--food-danger);
+    }
+}
