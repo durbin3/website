@@ -63,6 +63,12 @@ $tabbar-height: 64px;
     font: var(--mat-sys-title-medium);
 }
 
+.saving {
+    padding: 0 8px;
+    font: var(--mat-sys-label-medium);
+    opacity: 0.8;
+}
+
 .links {
     display: flex;
 

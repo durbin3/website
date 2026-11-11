@@ -46,3 +46,6 @@ build
 .amplify
 amplify_outputs*
 amplifyconfiguration*
+
+# Food dashboard local-mode data (converted from the old app; personal, never committed)
+/public/food-local

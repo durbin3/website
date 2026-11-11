@@ -7,6 +7,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Theme } from '../../theme';
 import { FoodAuth } from '../auth';
+import { FoodStore } from '../data/store';
 import { foodPages } from '../food.routes';
 import { ToastList, Toasts } from '../toasts/toasts';
 
@@ -32,6 +33,7 @@ export class FoodShell {
     private readonly router = inject(Router);
     private readonly toasts = inject(Toasts);
     private readonly theme = inject(Theme);
+    protected readonly store = inject(FoodStore);
 
     protected readonly local = this.auth.local;
     protected readonly pages = foodPages;
@@ -50,6 +52,12 @@ export class FoodShell {
     protected readonly moreActive = computed(() =>
         this.more.some((page) => this.url().startsWith(`/food/${page.path}`)),
     );
+
+    constructor() {
+        void this.store.load().then(() => {
+            if (this.store.loadError()) this.toasts.error(this.store.loadError());
+        });
+    }
 
     protected toggleTheme(): void {
         this.theme.setTheme(this.dark() ? 'light' : 'dark');
