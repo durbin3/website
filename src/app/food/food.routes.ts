@@ -4,6 +4,7 @@ import { Grocery } from './grocery/grocery';
 import { Plan } from './plan/plan';
 import { Ingredients } from './ingredients/ingredients';
 import { Library } from './recipes/library';
+import { RecipeEditor, unsavedChanges } from './recipes/recipe-editor';
 import { RecipeView } from './recipes/recipe-view';
 import { FoodShell } from './shell/shell';
 import { SettingsPage } from './settings/settings';
@@ -42,7 +43,14 @@ export const foodRoutes: Routes = [
         canActivate: [signedIn],
         children: [
             { path: '', pathMatch: 'full', title: 'Recipes · Food Dashboard', component: Library },
+            {
+                path: 'new',
+                title: 'New recipe · Food Dashboard',
+                component: RecipeEditor,
+                canDeactivate: [unsavedChanges],
+            },
             { path: 'recipe/:id', component: RecipeView },
+            { path: 'recipe/:id/edit', component: RecipeEditor, canDeactivate: [unsavedChanges] },
             { path: 'plan', title: 'Meal plan · Food Dashboard', component: Plan },
             { path: 'grocery', title: 'Grocery list · Food Dashboard', component: Grocery },
             { path: 'storage', title: 'On hand · Food Dashboard', component: Storage },

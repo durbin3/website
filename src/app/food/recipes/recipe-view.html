@@ -3,9 +3,12 @@
         <button class="link back" (click)="back()">← Recipes</button>
         <div class="title">
             <h1>{{ recipe.name }}</h1>
-            @if (!isSide()) {
-                <button class="btn primary" (click)="addToPlan()">+ Add to plan</button>
-            }
+            <span class="title-actions">
+                <a class="btn" [routerLink]="['/food/recipe', recipe.id, 'edit']">Edit</a>
+                @if (!isSide()) {
+                    <button class="btn primary" (click)="addToPlan()">+ Add to plan</button>
+                }
+            </span>
         </div>
         <p class="meta muted">
             @if (recipe.source) {

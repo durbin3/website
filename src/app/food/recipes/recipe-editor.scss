@@ -1,0 +1,194 @@
+$phone: 700px;
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+}
+
+// The name and Save stay in reach while scrolling a long recipe.
+header {
+    position: sticky;
+    top: 56px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 8px 0;
+    background-color: var(--food-surface);
+}
+
+.title {
+    flex: 1 1 240px;
+    font: var(--mat-sys-title-large);
+}
+
+.save {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px 16px;
+    align-items: center;
+    max-width: 560px;
+}
+
+.pair {
+    display: flex;
+    gap: 8px;
+}
+
+.num {
+    width: 96px;
+}
+
+.field {
+    padding: 6px 8px;
+    font: var(--mat-sys-body-medium);
+}
+
+.title.field {
+    font: var(--mat-sys-title-large);
+}
+
+.group {
+    margin-top: 8px;
+    font-weight: 500;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 64px 80px minmax(0, 2fr) minmax(0, 1fr) 56px;
+    gap: 6px;
+    align-items: start;
+    width: 100%;
+    padding: 4px;
+    border-radius: var(--mat-sys-corner-extra-small);
+
+    &:has(.original) {
+        grid-template-columns: minmax(0, 1.2fr) 64px 80px minmax(0, 2fr) minmax(0, 1fr) 56px;
+    }
+
+    &.changed {
+        background-color: var(--food-changed);
+    }
+
+    &.added {
+        background-color: var(--food-added);
+    }
+
+    input {
+        width: 100%;
+    }
+}
+
+.original {
+    align-self: center;
+    font: var(--mat-sys-body-small);
+}
+
+.item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+
+    input {
+        flex: 1 1 100%;
+    }
+}
+
+.bad {
+    border-color: var(--food-danger);
+}
+
+.actions {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+
+    .link {
+        padding: 4px 6px;
+        text-decoration: none;
+        font-size: 18px;
+
+        &:disabled {
+            opacity: 0.3;
+        }
+    }
+}
+
+textarea {
+    width: 100%;
+    resize: vertical;
+    field-sizing: content;
+}
+
+.step {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 8px;
+    width: 100%;
+}
+
+footer {
+    padding-top: 12px;
+    border-top: 1px solid var(--food-border);
+
+    .danger {
+        color: var(--food-danger);
+    }
+}
+
+// Phone: each ingredient becomes two lines, amount then name, with the note below.
+@media (max-width: $phone) {
+    .row,
+    .row:has(.original) {
+        grid-template-columns: 64px minmax(0, 1fr) 56px;
+        grid-template-areas:
+            'original original original'
+            'qty unit actions'
+            'item item item'
+            'note note note';
+    }
+
+    .original {
+        grid-area: original;
+    }
+    .qty {
+        grid-area: qty;
+    }
+    .unit {
+        grid-area: unit;
+    }
+    .item {
+        grid-area: item;
+    }
+    .note {
+        grid-area: note;
+    }
+    .actions {
+        grid-area: actions;
+    }
+}

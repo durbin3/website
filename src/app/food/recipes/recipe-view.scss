@@ -103,3 +103,12 @@ h2 {
         border-top: 1px solid var(--food-border);
     }
 }
+
+.title-actions {
+    display: flex;
+    gap: 8px;
+
+    a {
+        text-decoration: none;
+    }
+}

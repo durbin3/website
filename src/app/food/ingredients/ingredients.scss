@@ -163,3 +163,8 @@ footer {
         color: var(--food-danger);
     }
 }
+
+// Add links sit at the left, under the rows they add to.
+.panel > .link {
+    align-self: flex-start;
+}

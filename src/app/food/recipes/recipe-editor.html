@@ -1,0 +1,154 @@
+@if (!id() || existing()) {
+    <header>
+        <input
+            class="field title"
+            placeholder="Recipe name"
+            aria-label="Name"
+            [attr.autofocus]="id() ? null : ''"
+            [value]="draft().name"
+            (input)="set({ name: $any($event.target).value })"
+        />
+        <div class="save">
+            <span class="muted">{{ saving() ? 'Saving…' : dirty() ? 'Unsaved changes' : 'Saved' }}</span>
+            <button class="btn" (click)="cancel()">{{ id() ? 'Discard changes' : 'Cancel' }}</button>
+            <button class="btn primary" [disabled]="saving() || !dirty()" (click)="save()">
+                {{ id() ? 'Save changes' : 'Create recipe' }}
+            </button>
+        </div>
+    </header>
+
+    <section class="grid">
+        <label for="re-source">Source link</label>
+        <input id="re-source" class="field" type="url" [value]="draft().source" (input)="set({ source: $any($event.target).value })" />
+
+        <label for="re-kind">Kind</label>
+        <select id="re-kind" class="field" (change)="set({ category: $any($event.target).value })">
+            @for (c of categories; track c[0]) {
+                <option [value]="c[0]" [selected]="c[0] === draft().category">{{ c[1] }}</option>
+            }
+        </select>
+
+        <label for="re-servings">Servings</label>
+        <span class="pair">
+            <input id="re-servings" class="field num" type="number" min="0" placeholder="stated" [value]="draft().servings" (input)="set({ servings: $any($event.target).value })" />
+            <input class="field num" type="number" min="0" placeholder="really" aria-label="Really makes" title="What a batch really makes for us" [value]="draft().trueServings" (input)="set({ trueServings: $any($event.target).value })" />
+        </span>
+
+        <label for="re-effort">Effort</label>
+        <select id="re-effort" class="field" (change)="set({ effort: $any($event.target).value })">
+            <option value="" [selected]="!draft().effort">Not set</option>
+            @for (e of efforts; track e.n) {
+                <option [value]="e.n" [selected]="e.n === draft().effort">{{ e.n }} · {{ e.label }}</option>
+            }
+        </select>
+
+        <label for="re-prep">Minutes</label>
+        <span class="pair">
+            <input id="re-prep" class="field num" type="number" min="0" placeholder="prep" [value]="draft().prepMinutes" (input)="set({ prepMinutes: $any($event.target).value })" />
+            <input class="field num" type="number" min="0" placeholder="cook" aria-label="Cook minutes" [value]="draft().cookMinutes" (input)="set({ cookMinutes: $any($event.target).value })" />
+        </span>
+
+        <label for="re-tags">Tags</label>
+        <input id="re-tags" class="field" placeholder="chicken, quick" [value]="draft().tags" (input)="set({ tags: $any($event.target).value })" />
+
+        @if (draft().category === 'main') {
+            <span>Goes with</span>
+            <span class="chips">
+                @for (p of draft().pairsWith; track p) {
+                    <button class="chip on" (click)="togglePair(p)">{{ nameOf(p) }} ×</button>
+                }
+                <select class="field" aria-label="Add a side" (change)="togglePair($any($event.target).value); $any($event.target).value = ''">
+                    <option value="">+ Side</option>
+                    @for (s of sides(); track s.id) {
+                        @if (!draft().pairsWith.includes(s.id)) {
+                            <option [value]="s.id">{{ s.name }}</option>
+                        }
+                    }
+                </select>
+            </span>
+        }
+    </section>
+
+    <section>
+        <h2>Ingredients</h2>
+        <datalist id="re-ingredient-names">
+            @for (n of knownNames(); track n) {
+                <option [value]="n"></option>
+            }
+        </datalist>
+        @for (group of groups(); track group.name) {
+            @if (group.name || groups().length > 1) {
+                <input
+                    class="field group"
+                    placeholder="Group"
+                    aria-label="Group name"
+                    [value]="group.name"
+                    (change)="renameGroup(group.name, $any($event.target).value)"
+                />
+            }
+            @for (row of group.rows; track row.id) {
+                <div class="row" [class.changed]="changed(row)" [class.added]="!row.original">
+                    @if (hasOriginals()) {
+                        <span class="original muted">
+                            {{ row.original ? formatIngredient(row.original) : 'added by you' }}
+                        </span>
+                    }
+                    <input class="field qty" placeholder="Qty" aria-label="Quantity" [class.bad]="badQuantity(row)" [title]="badQuantity(row) ? 'Not a number' : ''" [value]="row.quantity" (input)="setRow(row, { quantity: $any($event.target).value })" />
+                    <input class="field unit" placeholder="each" aria-label="Unit" [value]="row.unit" (input)="setRow(row, { unit: $any($event.target).value })" />
+                    <span class="item">
+                        <input class="field" placeholder="Ingredient" aria-label="Ingredient" list="re-ingredient-names" [value]="row.item" (input)="setRow(row, { item: $any($event.target).value })" />
+                        @if (hint(row); as h) {
+                            @if (h.same) {
+                                <span class="pill">= {{ h.same }}</span>
+                            }
+                            @if (h.isNew) {
+                                <span class="pill warn" title="Saving creates this ingredient">new</span>
+                                @for (s of h.suggestions; track s) {
+                                    <button class="link" (click)="setRow(row, { item: s })">{{ s }}?</button>
+                                }
+                            }
+                        }
+                    </span>
+                    <input class="field note" placeholder="Note" aria-label="Note" [value]="row.note" (input)="setRow(row, { note: $any($event.target).value })" />
+                    <span class="actions">
+                        @if (changed(row)) {
+                            <button class="link" title="Back to the original" (click)="undoEdit(row)">↺</button>
+                        }
+                        <button class="link" aria-label="Delete ingredient" (click)="removeRow(row)">×</button>
+                    </span>
+                </div>
+            }
+            <button class="link" (click)="addRow(group.name)">+ Add ingredient</button>
+        }
+        <button class="link" (click)="addGroup()">+ Add group</button>
+    </section>
+
+    <section>
+        <h2>Notes</h2>
+        <textarea class="field" rows="3" aria-label="Notes" [value]="draft().notes" (input)="set({ notes: $any($event.target).value })"></textarea>
+    </section>
+
+    <section>
+        <h2>Steps</h2>
+        @for (step of draft().steps; track $index) {
+            <div class="step">
+                <span class="muted">{{ $index + 1 }}</span>
+                <textarea class="field" rows="2" [attr.aria-label]="'Step ' + ($index + 1)" [value]="step.text" (input)="setStep($index, $any($event.target).value)"></textarea>
+                <span class="actions">
+                    <button class="link" aria-label="Move up" [disabled]="$first" (click)="moveStep($index, -1)">↑</button>
+                    <button class="link" aria-label="Move down" [disabled]="$last" (click)="moveStep($index, 1)">↓</button>
+                    <button class="link" aria-label="Delete step" (click)="removeStep($index)">×</button>
+                </span>
+            </div>
+        }
+        <button class="link" (click)="addStep()">+ Add step</button>
+    </section>
+
+    @if (id()) {
+        <footer>
+            <button class="btn danger" (click)="deleteRecipe()">Delete recipe</button>
+        </footer>
+    }
+} @else if (store.loaded()) {
+    <p class="muted">Recipe not found</p>
+}
