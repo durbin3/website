@@ -41,3 +41,8 @@ __screenshots__/
 Thumbs.db
 build
 .angular
+
+# Amplify Gen 2 (generated)
+.amplify
+amplify_outputs*
+amplifyconfiguration*

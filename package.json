@@ -7,7 +7,9 @@
   },
   "scripts": {
     "ng": "ng",
+    "prestart": "node scripts/ensure-amplify-outputs.mjs",
     "start": "ng serve",
+    "prebuild": "node scripts/ensure-amplify-outputs.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
@@ -34,6 +36,7 @@
     "@angular/material": "^22.0.3",
     "@angular/platform-browser": "^22.0.5",
     "@angular/router": "^22.0.5",
+    "aws-amplify": "^6.22.2",
     "katex": "^0.17.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -42,8 +45,13 @@
     "@angular/build": "^22.0.5",
     "@angular/cli": "^22.0.5",
     "@angular/compiler-cli": "^22.0.5",
+    "@aws-amplify/backend": "^1.25.1",
+    "@aws-amplify/backend-cli": "^1.10.0",
     "@types/jasmine": "~5.1.0",
+    "aws-cdk-lib": "^2.276.0",
     "baseline-browser-mapping": "^2.10.42",
+    "constructs": "^10.8.1",
+    "esbuild": "^0.28.2",
     "istanbul-lib-instrument": "^6.0.3",
     "jasmine-core": "~5.9.0",
     "karma": "~6.4.0",
@@ -51,6 +59,7 @@
     "karma-coverage": "~2.2.0",
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   }
 }
