@@ -1,0 +1,112 @@
+<div class="top">
+    <nav class="chips" aria-label="Kind">
+        @for (c of categories(); track c.key) {
+            <a
+                class="chip"
+                [class.on]="c.key === cat()"
+                [routerLink]="[]"
+                [queryParams]="{
+                    cat: c.key === 'main' ? null : c.key,
+                    tags: null,
+                    attention: null,
+                }"
+                queryParamsHandling="merge"
+            >
+                {{ c.label }} <span class="count">{{ c.count }}</span>
+            </a>
+        }
+    </nav>
+    <input
+        class="field search"
+        type="search"
+        placeholder="Search"
+        aria-label="Search recipes"
+        [value]="q()"
+        (input)="setQuery({ q: $any($event.target).value || null })"
+    />
+</div>
+
+@if (allTags().length || attentionCount()) {
+    <div class="chips">
+        @if (attentionCount()) {
+            <button
+                class="chip warn"
+                [class.on]="attention()"
+                (click)="setQuery({ attention: attention() ? null : '1' })"
+            >
+                needs attention <span class="count">{{ attentionCount() }}</span>
+            </button>
+        }
+        @for (tag of allTags(); track tag) {
+            <button class="chip" [class.on]="tags().includes(tag)" (click)="toggleTag(tag)">
+                {{ tag }}
+            </button>
+        }
+    </div>
+}
+
+@if (filtering()) {
+    <p class="muted count-line">
+        {{ rows().length }} of {{ total() }} · <button class="link" (click)="clear()">Clear</button>
+    </p>
+}
+
+<div class="table">
+    <div class="row head">
+        @for (col of columns; track col.key) {
+            <button
+                class="sort"
+                [class]="col.key"
+                [attr.aria-pressed]="sort() === col.key"
+                (click)="sortBy(col.key)"
+            >
+                {{ col.label }}
+                @if (sort() === col.key) {
+                    <span aria-hidden="true">{{ desc() ? '↓' : '↑' }}</span>
+                }
+            </button>
+        }
+        <span class="plan">Plan</span>
+    </div>
+    @for (row of rows(); track row.recipe.id) {
+        <div class="row">
+            <div class="name">
+                <a [routerLink]="['recipe', row.recipe.id]">{{ row.recipe.name }}</a>
+                <div class="sub muted">
+                    {{ row.sub }}
+                    @if (row.issues.length) {
+                        <span class="pill warn" [matTooltip]="row.issues.join(', ')">
+                            ⚠ {{ row.issues.length }}
+                        </span>
+                    }
+                </div>
+            </div>
+            <div class="rating" [matTooltip]="row.ratingTip">
+                @if (row.rating != null) {
+                    ★ {{ formatRating(row.rating) }}
+                }
+            </div>
+            <div class="effort" [matTooltip]="row.effort ? effortLabels[row.effort] : ''">
+                @if (row.effort) {
+                    <span class="label">effort</span> {{ row.effort }}
+                }
+            </div>
+            <div class="time">{{ formatMinutes(row.minutes) }}</div>
+            <div class="last">
+                @if (row.lastMade) {
+                    <span class="label">made</span> {{ formatMonthDay(row.lastMade) }}
+                }
+            </div>
+            <div class="plan">
+                @if (cat() !== 'side') {
+                    <button class="btn" (click)="add(row.recipe)">+ Add</button>
+                }
+                <a class="sub muted" routerLink="plan">{{ row.planned }}</a>
+            </div>
+        </div>
+    } @empty {
+        @if (store.loaded()) {
+            <p class="muted empty">No recipes</p>
+        }
+    }
+</div>

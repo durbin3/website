@@ -1,0 +1,5 @@
+@use '../ui';
+
+food-shell .page {
+    @include ui.ui;
+}

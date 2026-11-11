@@ -1,0 +1,150 @@
+@if (recipe(); as recipe) {
+    <header>
+        <button class="link back" (click)="back()">← Recipes</button>
+        <div class="title">
+            <h1>{{ recipe.name }}</h1>
+            @if (!isSide()) {
+                <button class="btn primary" (click)="addToPlan()">+ Add to plan</button>
+            }
+        </div>
+        <p class="meta muted">
+            @if (recipe.source) {
+                <a [href]="recipe.source" target="_blank" rel="noopener">Original recipe ↗</a>
+            }
+            @if (issues().length) {
+                <span class="pill warn" [matTooltip]="issues().join(', ')"
+                    >⚠ {{ issues().length }}</span
+                >
+            }
+            @if (effort()) {
+                <span>{{ effort() }}</span>
+            }
+            @if (time()) {
+                <span>{{ time() }}</span>
+            }
+            @for (tag of recipe.tags ?? []; track tag) {
+                <span class="pill">{{ tag }}</span>
+            }
+            <a
+                href="#ratings"
+                (click)="
+                    $event.preventDefault(); ratingsSection.scrollIntoView({ behavior: 'smooth' })
+                "
+            >
+                @if (ratings().average != null) {
+                    ★ {{ formatRating(ratings().average) }}
+                } @else {
+                    ☆ Rate it
+                }
+            </a>
+            @if (goesWith().length) {
+                <span>
+                    Goes with
+                    @for (main of goesWith(); track main.id) {
+                        <a [routerLink]="['/food/recipe', main.id]">{{ main.name }}</a>{{
+                            $last ? '' : ', '
+                        }}
+                    }
+                </span>
+            }
+            @if (planned().length) {
+                <span>
+                    Planned
+                    @for (date of planned(); track date) {
+                        <a routerLink="/food/plan">{{ formatDay(date) }}</a>{{ $last ? '' : ', ' }}
+                    }
+                </span>
+            }
+        </p>
+    </header>
+
+    <div class="controls">
+        <div class="chips" role="group" aria-label="Make">
+            @for (s of scales; track s) {
+                <button class="chip" [class.on]="s === scale()" (click)="scale.set(s)">
+                    ×{{ s }}
+                </button>
+            }
+        </div>
+        <label class="makes">
+            Makes
+            <input
+                class="field"
+                type="number"
+                min="1"
+                inputmode="numeric"
+                aria-label="Servings a batch really makes"
+                matTooltip="What a batch really makes for us"
+                [value]="recipe.trueServings ?? ''"
+                [placeholder]="recipe.servings ?? ''"
+                (change)="setServings($any($event.target).value)"
+            />
+            <span class="muted">{{ makes() }}</span>
+        </label>
+    </div>
+
+    @if (recipe.notes) {
+        <p class="notes">{{ recipe.notes }}</p>
+    }
+
+    <food-recipe-body [recipe]="recipe" [scale]="scale()" />
+
+    @for (side of sides(); track side.id) {
+        <section class="side">
+            <h2>
+                <a [routerLink]="['/food/recipe', side.id]">{{ side.name }}</a>
+            </h2>
+            <food-recipe-body [recipe]="side" [scale]="scale()" />
+        </section>
+    }
+
+    <section #ratingsSection id="ratings" class="ratings">
+        <h2>Ratings</h2>
+        @if (recent(); as made) {
+            <div class="rate">
+                <span class="muted">{{ formatDay(made.date) }}</span>
+                @for (person of people(); track person) {
+                    <label>
+                        {{ person }}
+                        <food-stars
+                            [score]="made.ratings?.[person]"
+                            (pick)="rate(person, $event)"
+                        />
+                    </label>
+                }
+                <input
+                    class="field"
+                    placeholder="Note"
+                    aria-label="Rating note"
+                    [value]="made.ratingNote ?? ''"
+                    (change)="note($any($event.target).value)"
+                />
+            </div>
+        } @else {
+            <button
+                class="btn"
+                matTooltip="Records it as made today and takes its ingredients out of stock"
+                (click)="cookedToday()"
+            >
+                Cooked today
+            </button>
+        }
+        <ul class="history">
+            @for (entry of ratings().history; track entry.id) {
+                <li>
+                    <span class="muted">{{ formatDay(entry.date) }}</span>
+                    @for (person of people(); track person) {
+                        @if (entry.ratings[person] != null) {
+                            <span>{{ person }} ★ {{ entry.ratings[person] }}</span>
+                        }
+                    }
+                    @if (entry.note) {
+                        <span class="muted">{{ entry.note }}</span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+} @else if (store.loaded()) {
+    <p class="muted">Recipe not found · <a routerLink="/food">Recipes</a></p>
+}

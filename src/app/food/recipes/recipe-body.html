@@ -1,0 +1,82 @@
+<section class="ingredients">
+    <h2>Ingredients</h2>
+    @for (group of groups(); track group.name) {
+        @if (group.name) {
+            <h3>{{ group.name }}</h3>
+        }
+        <ul>
+            @for (item of group.items; track item.line.id) {
+                <li>
+                    <span class="qty">
+                        @if (item.qty != null) {
+                            <food-amount
+                                [qty]="item.qty"
+                                [unit]="item.unit"
+                                [edges]="item.edges"
+                                [startIn]="item.showIn"
+                            />
+                        } @else {
+                            {{ item.line.quantity }} {{ item.line.unit }}
+                        }
+                    </span>
+                    <span>
+                        {{ item.line.item }}
+                        @if (item.line.note) {
+                            <span class="muted">, {{ item.line.note }}</span>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="steps">
+    <h2>Steps</h2>
+    @if (scale() !== 1 && steps().length) {
+        <p class="muted note">Amounts in the text are for ×1</p>
+    }
+    <ol>
+        @for (step of steps(); track $index) {
+            <li>
+                <p>
+                    @for (part of step.parts; track $index) {
+                        @if (isText(part)) {
+                            {{ part }}
+                        } @else {
+                            <food-amount
+                                [qty]="part.qty"
+                                [unit]="part.unit"
+                                [edges]="plainEdges()"
+                            />
+                        }
+                    }
+                </p>
+                @if (step.uses.length) {
+                    <ul class="uses">
+                        @for (use of step.uses; track use.id) {
+                            <li>
+                                @if (use.qty != null) {
+                                    <food-amount
+                                        [qty]="use.qty"
+                                        [unit]="use.unit"
+                                        [edges]="use.edges"
+                                    />
+                                } @else {
+                                    {{ use.text }}
+                                }
+                                {{ use.item }}
+                                @if (use.note) {
+                                    <span class="muted">, {{ use.note }}</span>
+                                }
+                                @if (use.restText) {
+                                    <span class="muted">({{ use.restText }} remaining)</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </li>
+        }
+    </ol>
+</section>

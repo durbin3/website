@@ -1,0 +1,137 @@
+$phone: 700px;
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+.search {
+    flex: 1 1 200px;
+    max-width: 320px;
+}
+
+.count-line {
+    margin: 0;
+}
+
+.table {
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+}
+
+.row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px 64px 96px 96px 104px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 16px;
+
+    & + & {
+        border-top: 1px solid var(--food-border);
+    }
+}
+
+.head {
+    font: var(--mat-sys-label-medium);
+    color: var(--food-muted);
+}
+
+.sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+        color: var(--food-text);
+    }
+}
+
+.name a {
+    font: var(--mat-sys-title-medium);
+    color: var(--food-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.sub {
+    display: block;
+    min-height: 18px;
+    font: var(--mat-sys-body-small);
+}
+
+.label {
+    display: none;
+}
+
+.plan {
+    text-align: right;
+}
+
+.empty {
+    padding: 32px;
+    margin: 0;
+    text-align: center;
+}
+
+// Phone: the name on its own line, then the facts in one line with Add at the right.
+@media (max-width: $phone) {
+    .head {
+        display: none;
+    }
+
+    .row {
+        grid-template-columns: auto auto auto auto minmax(0, 1fr);
+        grid-template-areas:
+            'name name name name plan'
+            'rating effort time last plan';
+        gap: 2px 12px;
+        font: var(--mat-sys-body-small);
+        color: var(--food-muted);
+    }
+
+    .name {
+        grid-area: name;
+    }
+    .rating {
+        grid-area: rating;
+    }
+    .effort {
+        grid-area: effort;
+    }
+    .time {
+        grid-area: time;
+    }
+    .last {
+        grid-area: last;
+    }
+    .plan {
+        grid-area: plan;
+    }
+
+    .rating:empty,
+    .effort:empty,
+    .time:empty,
+    .last:empty {
+        display: none;
+    }
+
+    .label {
+        display: inline;
+    }
+}

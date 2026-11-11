@@ -1,0 +1,105 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+}
+
+.back {
+    text-decoration: none;
+    font: var(--mat-sys-label-large);
+}
+
+.title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+}
+
+h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-small);
+}
+
+h2 {
+    margin: 0 0 8px;
+    font: var(--mat-sys-title-medium);
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+    margin: 8px 0 0;
+    font: var(--mat-sys-body-medium);
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: center;
+}
+
+.makes {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    input {
+        width: 72px;
+    }
+}
+
+.notes {
+    margin: 0;
+    padding: 12px;
+    border-radius: var(--mat-sys-corner-small);
+    white-space: pre-wrap;
+    background-color: var(--food-highlight);
+}
+
+// One rule separates the main from each side, and the recipe from its ratings.
+.side,
+.ratings {
+    padding-top: 16px;
+    border-top: 1px solid var(--food-border);
+}
+
+.rate {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+
+    label {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+    }
+
+    input {
+        flex: 1 1 160px;
+    }
+}
+
+.history {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        padding: 6px 0;
+        border-top: 1px solid var(--food-border);
+    }
+}

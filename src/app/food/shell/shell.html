@@ -5,8 +5,7 @@
             <a
                 matButton="filled"
                 [routerLink]="page.path || './'"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }"
+                [class.active]="isActive(page.path)"
             >
                 {{ page.label }}
             </a>
@@ -36,12 +35,7 @@
 
 <nav class="tabs" aria-label="Dashboard">
     @for (page of tabs; track page.path) {
-        <a
-            class="tab"
-            [routerLink]="page.path || './'"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
-        >
+        <a class="tab" [routerLink]="page.path || './'" [class.active]="isActive(page.path)">
             <span class="material-symbols-outlined">{{ page.icon }}</span>
             {{ page.short }}
         </a>
@@ -61,3 +55,4 @@
 </nav>
 
 <food-toasts />
+<food-ui-styles />

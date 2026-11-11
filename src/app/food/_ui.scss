@@ -1,0 +1,110 @@
+// Small shared pieces every dashboard screen uses. Included once by the shell and applied to
+// the screens inside it, so a chip or a button looks the same everywhere.
+@mixin ui {
+    .muted {
+        color: var(--food-muted);
+    }
+
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border: 1px solid var(--food-border);
+        border-radius: var(--mat-sys-corner-small);
+        background: none;
+        font: var(--mat-sys-label-large);
+        color: var(--food-text);
+        text-decoration: none;
+        cursor: pointer;
+
+        &.on {
+            border-color: transparent;
+            color: var(--mat-sys-on-secondary-container);
+            background-color: var(--mat-sys-secondary-container);
+        }
+
+        &.warn {
+            color: var(--food-warn);
+        }
+
+        &.warn.on {
+            background-color: var(--food-warn-bg);
+        }
+
+        .count {
+            font: var(--mat-sys-label-small);
+            opacity: 0.7;
+        }
+    }
+
+    .pill {
+        padding: 1px 6px;
+        border-radius: var(--mat-sys-corner-full);
+        font: var(--mat-sys-label-small);
+        background-color: var(--food-border);
+
+        &.warn {
+            color: var(--food-warn);
+            background-color: var(--food-warn-bg);
+        }
+    }
+
+    .field {
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--food-border);
+        border-radius: var(--mat-sys-corner-small);
+        font: var(--mat-sys-body-large);
+        color: var(--food-text);
+        background-color: var(--food-surface);
+
+        &:focus-visible {
+            outline: 2px solid var(--food-accent);
+            outline-offset: -1px;
+        }
+    }
+
+    .btn {
+        padding: 6px 14px;
+        border: 1px solid var(--food-border);
+        border-radius: var(--mat-sys-corner-full);
+        background: none;
+        font: var(--mat-sys-label-large);
+        color: var(--food-accent);
+        white-space: nowrap;
+        cursor: pointer;
+
+        &.primary {
+            border-color: transparent;
+            color: var(--food-accent-text);
+            background-color: var(--food-accent);
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+    }
+
+    .link {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: var(--food-accent);
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    a {
+        color: var(--food-accent);
+    }
+}

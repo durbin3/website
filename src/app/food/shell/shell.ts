@@ -3,13 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Theme } from '../../theme';
 import { FoodAuth } from '../auth';
 import { FoodStore } from '../data/store';
 import { foodPages } from '../food.routes';
 import { ToastList, Toasts } from '../toasts/toasts';
+import { UiStyles } from '../ui/ui-styles';
 
 /** How many pages get their own slot in the phone tab bar; the rest sit under More. */
 const PHONE_TABS = 4;
@@ -19,11 +20,11 @@ const PHONE_TABS = 4;
     imports: [
         RouterOutlet,
         RouterLink,
-        RouterLinkActive,
         MatButtonModule,
         MatMenuModule,
         MatTooltipModule,
         ToastList,
+        UiStyles,
     ],
     templateUrl: './shell.html',
     styleUrl: './shell.scss',
@@ -57,6 +58,13 @@ export class FoodShell {
         void this.store.load().then(() => {
             if (this.store.loadError()) this.toasts.error(this.store.loadError());
         });
+    }
+
+    /** Recipe pages keep the Recipes tab lit; every other tab matches its own path. */
+    protected isActive(path: string): boolean {
+        const url = this.url().split(/[?#]/)[0];
+        if (path) return url === `/food/${path}` || url.startsWith(`/food/${path}/`);
+        return url === '/food' || url.startsWith('/food/recipe') || url === '/food/new';
     }
 
     protected toggleTheme(): void {

@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { signedIn, signedOut } from './auth.guard';
 import { EmptyPage } from './empty-page/empty-page';
+import { Library } from './recipes/library';
+import { RecipeView } from './recipes/recipe-view';
 import { FoodShell } from './shell/shell';
 import { SignIn } from './sign-in/sign-in';
 
@@ -34,12 +36,17 @@ export const foodRoutes: Routes = [
         path: '',
         component: FoodShell,
         canActivate: [signedIn],
-        // Screens arrive in stages 4 and 5; until then each page is an empty state.
-        children: foodPages.map((page) => ({
-            path: page.path,
-            pathMatch: 'full' as const,
-            title: `${page.label} · Food Dashboard`,
-            component: EmptyPage,
-        })),
+        // Screens not built yet are an empty state.
+        children: [
+            { path: '', pathMatch: 'full', title: 'Recipes · Food Dashboard', component: Library },
+            { path: 'recipe/:id', component: RecipeView },
+            ...foodPages
+                .filter((page) => page.path)
+                .map((page) => ({
+                    path: page.path,
+                    title: `${page.label} · Food Dashboard`,
+                    component: EmptyPage,
+                })),
+        ],
     },
 ];
