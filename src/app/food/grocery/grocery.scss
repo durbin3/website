@@ -1,0 +1,139 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.when {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    font: var(--mat-sys-body-medium);
+}
+
+.empty {
+    padding: 32px 0;
+    text-align: center;
+}
+
+.notices {
+    margin: 0;
+    padding: 8px 12px;
+    list-style: none;
+    border-radius: var(--mat-sys-corner-small);
+    font: var(--mat-sys-body-medium);
+    color: var(--food-warn);
+    background-color: var(--food-warn-bg);
+}
+
+.card {
+    padding: 12px 16px;
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+}
+
+summary {
+    cursor: pointer;
+    font: var(--mat-sys-label-large);
+}
+
+h2 {
+    margin: 0 0 4px;
+    font: var(--mat-sys-label-large);
+    color: var(--food-muted);
+}
+
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.meals li {
+    padding: 4px 0;
+}
+
+// Sticks under the top bar, so Done shopping is always in reach while scrolling the list.
+.tools {
+    position: sticky;
+    top: 56px;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 8px 0;
+    background-color: var(--food-bg);
+
+    .muted {
+        margin-right: auto;
+    }
+}
+
+.lines li {
+    display: flex;
+    align-items: center;
+
+    & + li {
+        border-top: 1px solid var(--food-border);
+    }
+
+    &.ticked .name {
+        text-decoration: line-through;
+        color: var(--food-muted);
+    }
+}
+
+// The whole row is the tick target: easy to hit with a thumb.
+.lines label {
+    display: flex;
+    flex-grow: 1;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+
+    input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--food-accent);
+    }
+
+    .name {
+        flex-grow: 1;
+    }
+}
+
+.remove {
+    padding: 8px;
+    text-decoration: none;
+    font-size: 20px;
+}
+
+.add {
+    display: flex;
+    gap: 8px;
+
+    input {
+        flex: 1 1 0;
+    }
+
+    select {
+        flex: 0 1 140px;
+    }
+}
+
+.small {
+    margin: 0;
+    font: var(--mat-sys-body-small);
+}

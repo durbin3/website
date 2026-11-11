@@ -1,0 +1,116 @@
+<header class="bar">
+    <button class="btn" aria-label="Previous trip" (click)="move(-1)">‹</button>
+    <div class="when">
+        <strong>{{ range() }}</strong>
+        <span class="muted">Shopping {{ shopping() }}</span>
+    </div>
+    <button class="btn" aria-label="Next trip" (click)="move(1)">›</button>
+    @if (cycle() !== planning.current()) {
+        <button class="link" (click)="planning.open(null)">Current cycle</button>
+    }
+</header>
+
+@if (!fromMeals().length && !total()) {
+    <p class="muted empty">
+        Nothing to buy · <a routerLink="/food/plan">Meal plan</a>
+    </p>
+}
+
+@if (notices().length) {
+    <ul class="notices">
+        @for (notice of notices(); track notice) {
+            <li>{{ notice }}</li>
+        }
+    </ul>
+}
+
+@if (fromMeals().length) {
+    <details class="card">
+        <summary>From {{ fromMeals().length }} meals</summary>
+        <ul class="meals">
+            @for (meal of fromMeals(); track meal.id) {
+                <li>
+                    <span class="muted">{{ meal.date }}</span> {{ meal.name }}
+                    <span class="muted">{{ meal.scale }}</span>
+                </li>
+            }
+        </ul>
+    </details>
+}
+
+<div class="tools">
+    <span class="muted">{{ ticked().length }} of {{ total() }}</span>
+    <button class="btn" [disabled]="!total()" (click)="copy()">Copy what's left</button>
+    <button class="btn" [disabled]="!ticked().length" (click)="uncheckAll()">Uncheck all</button>
+    <button
+        class="btn primary"
+        matTooltip="Adds what's ticked to On hand"
+        [disabled]="!ticked().length"
+        (click)="doneShopping()"
+    >
+        Done shopping
+    </button>
+</div>
+
+<ng-template #row let-line>
+    <li [class.ticked]="line.ticked">
+        <label [matTooltip]="line.detail" matTooltipPosition="above">
+            <input type="checkbox" [checked]="line.ticked" (change)="toggle(line)" />
+            <span class="name">{{ line.name }}</span>
+            <span class="amount muted">{{ line.amount }}</span>
+        </label>
+        @if (line.extra) {
+            <button class="link remove" aria-label="Remove" (click)="removeExtra(line)">×</button>
+        }
+    </li>
+</ng-template>
+
+@for (group of toBuy(); track group.key) {
+    <section class="card">
+        <h2>{{ group.label }}</h2>
+        <ul class="lines">
+            @for (line of group.lines; track line.id) {
+                <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: line }" />
+            }
+        </ul>
+    </section>
+}
+
+@if (staples().length) {
+    <section class="card">
+        <h2>Staples <span class="muted">check before buying</span></h2>
+        <ul class="lines">
+            @for (line of staples(); track line.id) {
+                <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: line }" />
+            }
+        </ul>
+    </section>
+}
+
+<form class="add" (submit)="$event.preventDefault(); addExtra(name, section)">
+    <input #name class="field" placeholder="Add an item" aria-label="Item to add" />
+    <select #section class="field" aria-label="Store section">
+        <option value="">Section</option>
+        @for (s of sections; track s[0]) {
+            <option [value]="s[0]">{{ s[1] }}</option>
+        }
+    </select>
+    <button class="btn">Add</button>
+</form>
+
+@if (have().length) {
+    <details class="card">
+        <summary>Have {{ have().length }}</summary>
+        <ul class="meals">
+            @for (line of have(); track line.id) {
+                <li [matTooltip]="line.detail">
+                    {{ line.name }} <span class="muted">{{ line.used }}</span>
+                </li>
+            }
+        </ul>
+    </details>
+}
+
+@if (notListed()) {
+    <p class="muted small">Not listed: {{ notListed() }}</p>
+}

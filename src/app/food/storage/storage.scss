@@ -1,0 +1,118 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .name {
+        flex: 1 1 180px;
+    }
+
+    input:not(.name) {
+        flex: 0 1 96px;
+    }
+}
+
+h2 {
+    margin: 8px 0 0;
+    font: var(--mat-sys-title-medium);
+}
+
+.card {
+    margin: 0;
+    padding: 0 16px;
+    list-style: none;
+    border-radius: var(--mat-sys-corner-medium);
+    background-color: var(--food-surface);
+    box-shadow: var(--mat-sys-level1);
+}
+
+li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px 110px 150px 110px 32px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+
+    & + li {
+        border-top: 1px solid var(--food-border);
+    }
+}
+
+.amount {
+    display: flex;
+    gap: 4px;
+
+    input {
+        width: 100%;
+        padding: 6px 8px;
+    }
+}
+
+.field {
+    padding: 6px 8px;
+    font: var(--mat-sys-body-medium);
+}
+
+.bad {
+    border-color: var(--food-danger);
+}
+
+.keeps {
+    font: var(--mat-sys-body-medium);
+    color: var(--food-muted);
+
+    &.warn {
+        color: var(--food-warn);
+    }
+}
+
+.remove {
+    padding: 8px;
+    text-decoration: none;
+    font-size: 20px;
+}
+
+.empty {
+    padding: 32px 0;
+    text-align: center;
+}
+
+// Phone: name, how long it keeps and remove on the first line; the editable parts below.
+@media (max-width: 700px) {
+    li {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+        grid-template-areas:
+            'name keeps remove'
+            'amount amount amount'
+            'added move move';
+    }
+
+    .name {
+        grid-area: name;
+        font-weight: 500;
+    }
+    .keeps {
+        grid-area: keeps;
+        text-align: right;
+    }
+    .remove {
+        grid-area: remove;
+    }
+    .amount {
+        grid-area: amount;
+    }
+    .added {
+        grid-area: added;
+    }
+    select {
+        grid-area: move;
+    }
+}
