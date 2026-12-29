@@ -1,3 +1,10 @@
+import {
+    CDK_DRAG_CONFIG,
+    CdkDrag,
+    CdkDropList,
+    CdkDropListGroup,
+    DragDropConfig,
+} from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -78,10 +85,42 @@ interface DayView {
     leftoverSuggestion: Card | null;
 }
 
+/** What a dragged card stands for: the meal itself, or one night of its leftovers. */
+interface Dragged {
+    meal: Meal;
+    /** Only for a leftover night: the day it is on, or null when it isn't on one yet. */
+    leftoverOn?: string | null;
+}
+
+/** A drop from one list to another. Each list's data is its day, or null for the list beside the calendar. */
+interface DropEvent {
+    container: { data: string | null };
+    previousContainer: { data: string | null };
+    item: { data: Dragged };
+}
+
+const DRAG_CONFIG: DragDropConfig = {
+    // On a phone, press and hold to drag, so that a swipe still scrolls the page.
+    dragStartDelay: { touch: 250, mouse: 0 },
+    // Keep the dragged card inside the dashboard, because the food colors are only defined there.
+    previewContainer: 'parent',
+    // Cards on a day have no order of their own.
+    sortingDisabled: true,
+};
+
 /** One two-week cycle: the meals picked for it, and the day each is on. */
 @Component({
     selector: 'food-plan',
-    imports: [RouterLink, MatTooltipModule, NgTemplateOutlet, Stars],
+    imports: [
+        RouterLink,
+        MatTooltipModule,
+        NgTemplateOutlet,
+        Stars,
+        CdkDrag,
+        CdkDropList,
+        CdkDropListGroup,
+    ],
+    providers: [{ provide: CDK_DRAG_CONFIG, useValue: DRAG_CONFIG }],
     templateUrl: './plan.html',
     styleUrl: './plan.scss',
 })
@@ -306,14 +345,19 @@ export class Plan {
     /** Days a leftover night could go on: after cooking, inside the cycle, with nothing on them. */
     protected readonly leftoverChoices = computed(() => {
         const meal = this.open()?.meal;
-        if (!meal?.date) return [];
+        return meal ? this.leftoverDaysFor(meal) : [];
+    });
+
+    private leftoverDaysFor(meal: Meal): string[] {
+        const cookedOn = meal.date;
+        if (!cookedOn) return [];
         const taken = new Set(
             this.meals().flatMap((m) => (m.date ? [m.date, ...(m.leftovers ?? [])] : [])),
         );
         return this.days()
             .map((d) => d.date)
-            .filter((d) => d > meal.date! && !taken.has(d));
-    });
+            .filter((d) => d > cookedOn && !taken.has(d));
+    }
 
     constructor() {
         // Keep the saved suggestion in step with what is shown.
@@ -373,6 +417,33 @@ export class Plan {
     protected place(meal: Meal, date: string | null): void {
         const cycle = date ? cycleStart(this.store.settings().cycleStart, date) : meal.cycle;
         this.change(meal, (m) => ({ ...moveMeal(m, date, cycle), cycle }));
+    }
+
+    /** A meal can go on any day. A leftover night needs an empty day after its meal is cooked. */
+    protected readonly canDrop = (
+        drag: CdkDrag<Dragged>,
+        target: CdkDropList<string | null>,
+    ): boolean => {
+        const { meal, leftoverOn } = drag.data;
+        const isLeftover = leftoverOn !== undefined;
+        return !isLeftover || !target.data || this.leftoverDaysFor(meal).includes(target.data);
+    };
+
+    /** A card was dropped on a day, or on the list beside the calendar, which takes it off its day. */
+    protected drop({ container, previousContainer, item }: DropEvent): void {
+        if (container === previousContainer) return;
+        const { meal, leftoverOn } = item.data;
+        const date = container.data;
+        if (leftoverOn === undefined) this.place(meal, date);
+        else this.moveLeftover(meal, leftoverOn, date);
+    }
+
+    /** Move a leftover night between days. Null means it isn't on a day. */
+    private moveLeftover(meal: Meal, from: string | null, to: string | null): void {
+        this.change(meal, (m) => {
+            const others = (m.leftovers ?? []).filter((d) => d !== from);
+            return { ...m, leftovers: to ? [...others, to].sort() : others };
+        });
     }
 
     /** Put every unplaced meal on its suggested day. */

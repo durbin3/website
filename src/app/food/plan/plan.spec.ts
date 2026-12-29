@@ -108,6 +108,32 @@ describe('Meal plan', () => {
         expect(TestBed.inject(Toasts).shown().at(-1)?.error).toBe(true);
     });
 
+    it('dragging moves a meal or one of its leftover nights, and back off its day', async () => {
+        await start(meal('m', 'stew', 'today'));
+        const tomorrow = addDays(today, 1);
+        const component = fixture.componentInstance as unknown as {
+            drop(event: unknown): void;
+            canDrop(drag: unknown, target: unknown): boolean;
+        };
+        const dragTo = async (data: object, date: string | null) => {
+            component.drop({ container: { data: date }, previousContainer: {}, item: { data } });
+            await settle();
+        };
+
+        const leftover = { meal: store.meals()[0], leftoverOn: null };
+        expect(component.canDrop({ data: leftover }, { data: today })).toBe(false);
+        expect(component.canDrop({ data: { meal: leftover.meal } }, { data: today })).toBe(true);
+        await dragTo(leftover, tomorrow);
+        expect(stored('m').leftovers).toEqual([tomorrow]);
+        await dragTo({ meal: store.meals()[0], leftoverOn: tomorrow }, null);
+        expect(stored('m').leftovers).toBeUndefined();
+
+        await dragTo({ meal: store.meals()[0] }, tomorrow);
+        expect(stored('m').date).toBe(tomorrow);
+        await dragTo({ meal: store.meals()[0] }, null);
+        expect(stored('m').date).toBeUndefined();
+    });
+
     it('a past meal is never assumed cooked: it asks, and skipping leaves stock alone', async () => {
         await start(meal('m', 'omelette', 'today'));
         // Tomorrow, yesterday's dinner has not been answered for.

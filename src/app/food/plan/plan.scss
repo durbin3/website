@@ -136,9 +136,18 @@ h3 {
     gap: 8px;
     align-items: center;
 
-    .meal {
+    .drag {
         flex: 1 1 0;
     }
+}
+
+// The card left behind marks where the dragged one will land.
+.cdk-drag-placeholder {
+    opacity: 0.4;
+}
+
+.cdk-drop-list-dragging {
+    outline: 2px dashed var(--food-accent);
 }
 
 .day {

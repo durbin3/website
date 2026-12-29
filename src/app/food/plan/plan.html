@@ -48,8 +48,14 @@
         </button>
     </ng-template>
 
-    <div class="layout">
-        <section class="picked">
+    <div class="layout" cdkDropListGroup>
+        <section
+            class="picked"
+            cdkDropList
+            [cdkDropListData]="null"
+            [cdkDropListEnterPredicate]="canDrop"
+            (cdkDropListDropped)="drop($event)"
+        >
             <h2>
                 Meals <span class="muted">{{ summary() }}</span>
             </h2>
@@ -94,10 +100,12 @@
                 </h3>
                 @for (c of unplaced(); track c.meal.id) {
                     <div class="with-action">
-                        <ng-container
-                            [ngTemplateOutlet]="card"
-                            [ngTemplateOutletContext]="{ $implicit: c }"
-                        />
+                        <div class="drag" cdkDrag [cdkDragData]="{ meal: c.meal }">
+                            <ng-container
+                                [ngTemplateOutlet]="card"
+                                [ngTemplateOutletContext]="{ $implicit: c }"
+                            />
+                        </div>
                         @if (c.suggested) {
                             <button class="btn" (click)="place(c.meal, c.suggested)">
                                 {{ formatShortDay(c.suggested) }}
@@ -110,10 +118,12 @@
             @if (leftoversToPlace().length) {
                 <h3>Leftovers to place</h3>
                 @for (c of leftoversToPlace(); track c.meal.id) {
-                    <ng-container
-                        [ngTemplateOutlet]="card"
-                        [ngTemplateOutletContext]="{ $implicit: c, leftover: true }"
-                    />
+                    <div class="drag" cdkDrag [cdkDragData]="{ meal: c.meal, leftoverOn: null }">
+                        <ng-container
+                            [ngTemplateOutlet]="card"
+                            [ngTemplateOutletContext]="{ $implicit: c, leftover: true }"
+                        />
+                    </div>
                 }
             }
         </section>
@@ -128,6 +138,10 @@
                             [class.past]="d.past"
                             [class.today]="d.today"
                             [class.rest]="!d.day.cook"
+                            cdkDropList
+                            [cdkDropListData]="d.day.date"
+                            [cdkDropListEnterPredicate]="canDrop"
+                            (cdkDropListDropped)="drop($event)"
                         >
                             <div class="day-head">
                                 <strong>{{ d.label }}</strong>
@@ -166,10 +180,17 @@
                                 <p class="thaw">❄ {{ note }}</p>
                             }
                             @for (c of d.cards; track c.meal.id) {
-                                <ng-container
-                                    [ngTemplateOutlet]="card"
-                                    [ngTemplateOutletContext]="{ $implicit: c }"
-                                />
+                                <div
+                                    class="drag"
+                                    cdkDrag
+                                    [cdkDragData]="{ meal: c.meal }"
+                                    [cdkDragDisabled]="c.cooked || !!c.meal.skipped"
+                                >
+                                    <ng-container
+                                        [ngTemplateOutlet]="card"
+                                        [ngTemplateOutletContext]="{ $implicit: c }"
+                                    />
+                                </div>
                                 @if (c.ask) {
                                     <div class="ask">
                                         <span class="muted">Cooked?</span>
@@ -181,10 +202,16 @@
                                 }
                             }
                             @for (c of d.leftovers; track c.meal.id) {
-                                <ng-container
-                                    [ngTemplateOutlet]="card"
-                                    [ngTemplateOutletContext]="{ $implicit: c, leftover: true }"
-                                />
+                                <div
+                                    class="drag"
+                                    cdkDrag
+                                    [cdkDragData]="{ meal: c.meal, leftoverOn: d.day.date }"
+                                >
+                                    <ng-container
+                                        [ngTemplateOutlet]="card"
+                                        [ngTemplateOutletContext]="{ $implicit: c, leftover: true }"
+                                    />
+                                </div>
                             }
                             @if (d.suggestion; as c) {
                                 <button class="meal dashed" (click)="place(c.meal, d.day.date)">
