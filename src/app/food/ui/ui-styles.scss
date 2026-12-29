@@ -3,3 +3,13 @@
 food-shell .page {
     @include ui.ui;
 }
+
+// Draw the browser's own controls in the site's theme, not the system's.
+// Otherwise an unticked checkbox is a dark square on a light page, and looks ticked.
+.light-mode food-shell {
+    color-scheme: light;
+}
+
+.dark-mode food-shell {
+    color-scheme: dark;
+}
