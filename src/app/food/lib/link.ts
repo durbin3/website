@@ -1,7 +1,7 @@
 // Linking recipe ingredients to the registry, and merging two registry entries. The old app
 // did this on its server; here it runs in the browser. Everything is pure: each function
-// returns the changed things and the caller saves them (a merge as one transaction).
-import { IngredientInfo, IngredientLine, Recipe, Registry, StockItem } from './model';
+// returns the changed things and the caller saves them.
+import { IngredientInfo, IngredientLine, Recipe, RecipeIngredient, Registry } from './model';
 import { matchIngredient } from './match';
 import { parseQuantity } from './quantity';
 import { freeId, slugify } from './recipe';
@@ -90,13 +90,26 @@ export function fillKnownConversions(
     return changed;
 }
 
+/** A recipe's ingredients with every line that points at `from` pointing at `into` instead. */
+export function repointIngredients(
+    ingredients: RecipeIngredient[],
+    from: string,
+    into: string,
+): RecipeIngredient[] {
+    const repoint = (line: IngredientLine | null): IngredientLine | null =>
+        line?.ingredientId === from ? { ...line, ingredientId: into } : line;
+    return ingredients.map((ingredient) => ({
+        ...ingredient,
+        original: repoint(ingredient.original),
+        modified: repoint(ingredient.modified),
+    }));
+}
+
 export interface Merged {
     /** Registry entries that changed, by id. `from` is not among them: it is deleted. */
     ingredients: Record<string, IngredientInfo>;
-    /** Recipes that pointed at `from`, repointed. */
-    recipes: Recipe[];
-    /** Stock items that pointed at `from`, repointed. */
-    stock: StockItem[];
+    /** Ids of the recipes that point at `from`, whose ingredients need repointing. */
+    recipeIds: string[];
 }
 
 /** An entry without empty optional fields, which are left out rather than stored. */
@@ -119,14 +132,11 @@ export function mergeIngredient(
     into: string,
     registry: Registry,
     recipes: Recipe[],
-    stock: StockItem[],
 ): Merged {
     const source = registry.ingredients[from];
     const target = registry.ingredients[into];
     if (!source || !target || from === into) throw new Error('Unknown ingredient id');
 
-    const repoint = (v: IngredientLine | null) =>
-        v?.ingredientId === from ? { ...v, ingredientId: into } : v;
     const touched = recipes
         .filter((r) =>
             r.ingredients.some(
@@ -135,15 +145,8 @@ export function mergeIngredient(
         )
         .map((r) => ({
             ...r,
-            ingredients: r.ingredients.map((i) => ({
-                ...i,
-                original: repoint(i.original),
-                modified: repoint(i.modified),
-            })),
+            ingredients: repointIngredients(r.ingredients, from, into),
         }));
-    const movedStock = stock
-        .filter((s) => s.ingredientId === from)
-        .map((s) => ({ ...s, ingredientId: into }));
 
     const aliases = [
         ...new Set([...(target.aliases ?? []), source.name, ...(source.aliases ?? [])]),
@@ -153,6 +156,7 @@ export function mergeIngredient(
     const separate = new Set([...(target.separateFrom ?? []), ...(source.separateFrom ?? [])]);
     separate.delete(from);
     separate.delete(into);
+
     const changed: Record<string, IngredientInfo> = {
         [into]: tidy({
             ...source,
@@ -165,6 +169,7 @@ export function mergeIngredient(
             purchase: target.purchase ?? source.purchase,
             conversions: [...(target.conversions ?? []), ...(source.conversions ?? [])],
             separateFrom: [...separate].sort(),
+            stock: [...(target.stock ?? []), ...(source.stock ?? [])],
         }),
     };
     for (const [id, info] of Object.entries(registry.ingredients)) {
@@ -184,7 +189,6 @@ export function mergeIngredient(
     const allRecipes = [...recipes.filter((r) => !touchedIds.has(r.id)), ...touched];
     return {
         ingredients: { ...changed, ...fillKnownConversions(after, allRecipes) },
-        recipes: touched,
-        stock: movedStock,
+        recipeIds: touched.map((r) => r.id),
     };
 }

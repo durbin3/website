@@ -2,14 +2,22 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FoodStore, edit, put, remove } from '../data/store';
 import { STORE_SECTIONS } from '../lib/ingredients';
-import { mergeIngredient } from '../lib/link';
+import { mergeIngredient, repointIngredients } from '../lib/link';
 import { aliasProblem, likelyDuplicates, matchIngredient, namesOf } from '../lib/match';
-import { Conversion, IngredientInfo, ShowAsRule } from '../lib/model';
+import { Conversion, IngredientInfo, Recipe, ShowAsRule } from '../lib/model';
 import { normalizeUnit, parseQuantity } from '../lib/quantity';
 import { BUILTIN_CONVERSIONS, unitGroupCount } from '../lib/units';
 import { Toasts } from '../toasts/toasts';
 
-type Filter = 'all' | 'no-section' | 'staples' | 'hidden' | 'convert' | 'duplicates' | 'unregistered' | 'unused';
+type Filter =
+    | 'all'
+    | 'no-section'
+    | 'staples'
+    | 'hidden'
+    | 'convert'
+    | 'duplicates'
+    | 'unregistered'
+    | 'unused';
 
 interface Entry {
     id: string;
@@ -51,6 +59,8 @@ export class Ingredients {
     /** From the route: /food/ingredients/:id */
     readonly id = input<string>();
 
+    /** Every recipe's amounts, for which units each ingredient is used in. */
+    protected readonly loaded = this.store.need(() => ['ingredients', 'amounts']);
     protected readonly sections = STORE_SECTIONS;
     protected readonly query = signal('');
     protected readonly filter = signal<Filter>('all');
@@ -86,8 +96,14 @@ export class Ingredients {
                     units: used,
                     recipes: recipes.get(id)?.size ?? 0,
                     unused: !recipes.has(id) && !stocked.has(id),
-                    needsConversion: unitGroupCount(used, [...BUILTIN_CONVERSIONS, ...(info?.conversions ?? [])]) > 1,
-                    duplicates: pairs.flatMap(([a, b]) => (a.id === id ? [b.id] : b.id === id ? [a.id] : [])),
+                    needsConversion:
+                        unitGroupCount(used, [
+                            ...BUILTIN_CONVERSIONS,
+                            ...(info?.conversions ?? []),
+                        ]) > 1,
+                    duplicates: pairs.flatMap(([a, b]) =>
+                        a.id === id ? [b.id] : b.id === id ? [a.id] : [],
+                    ),
                 };
             })
             .sort((a, b) => a.info.name.localeCompare(b.info.name));
@@ -117,7 +133,12 @@ export class Ingredients {
             ['unused', 'Unused', false],
         ];
         return labels
-            .map(([key, label, warn]) => ({ key, label, warn, count: this.entries().filter(this.tests[key]).length }))
+            .map(([key, label, warn]) => ({
+                key,
+                label,
+                warn,
+                count: this.entries().filter(this.tests[key]).length,
+            }))
             .filter((f) => f.count || f.key === 'all');
     });
 
@@ -126,15 +147,23 @@ export class Ingredients {
         return this.entries().filter(
             (e) =>
                 this.tests[this.filter()](e) &&
-                (!q || e.id.includes(q) || namesOf(e.info).some((n) => n.toLowerCase().includes(q))),
+                (!q ||
+                    e.id.includes(q) ||
+                    namesOf(e.info).some((n) => n.toLowerCase().includes(q))),
         );
     });
 
-    protected readonly selected = computed(() => this.entries().find((e) => e.id === this.id()) ?? null);
-    protected readonly lookAlikes = computed(() =>
-        (this.selected()?.duplicates ?? []).map((id) => this.entries().find((e) => e.id === id)!).filter(Boolean),
+    protected readonly selected = computed(
+        () => this.entries().find((e) => e.id === this.id()) ?? null,
     );
-    protected readonly others = computed(() => this.entries().filter((e) => e.id !== this.id() && !e.unregistered));
+    protected readonly lookAlikes = computed(() =>
+        (this.selected()?.duplicates ?? [])
+            .map((id) => this.entries().find((e) => e.id === id)!)
+            .filter(Boolean),
+    );
+    protected readonly others = computed(() =>
+        this.entries().filter((e) => e.id !== this.id() && !e.unregistered),
+    );
 
     protected nameOf(id: string): string {
         return this.store.registry().ingredients[id]?.name ?? id;
@@ -175,33 +204,47 @@ export class Ingredients {
     }
 
     protected setPurchase(e: Entry, qty: string, unit: string): void {
-        const purchase = unit.trim() ? { ...(qty.trim() ? { qty: qty.trim() } : {}), unit: unit.trim() } : undefined;
+        const purchase = unit.trim()
+            ? { ...(qty.trim() ? { qty: qty.trim() } : {}), unit: unit.trim() }
+            : undefined;
         this.set(e, { purchase });
     }
 
     protected setShelf(e: Entry, days: string): void {
         const n = Math.round(Number(days));
         // Freezing only means something with a shelf life.
-        this.update(e.id, (info) => ({ ...info, shelfLifeDays: n > 0 ? n : undefined, thaw: n > 0 ? info.thaw : undefined }));
+        this.update(e.id, (info) => ({
+            ...info,
+            shelfLifeDays: n > 0 ? n : undefined,
+            thaw: n > 0 ? info.thaw : undefined,
+        }));
     }
 
     protected addAlias(e: Entry, input: HTMLInputElement): void {
         const why = aliasProblem(input.value, e.id, this.store.registry());
         if (why) return this.problem.set(why);
-        this.update(e.id, (info) => ({ ...info, aliases: [...(info.aliases ?? []), input.value.trim().toLowerCase()] }));
+        this.update(e.id, (info) => ({
+            ...info,
+            aliases: [...(info.aliases ?? []), input.value.trim().toLowerCase()],
+        }));
         input.value = '';
     }
 
     protected removeAlias(e: Entry, alias: string): void {
-        this.update(e.id, (info) => ({ ...info, aliases: (info.aliases ?? []).filter((a) => a !== alias) }));
+        this.update(e.id, (info) => ({
+            ...info,
+            aliases: (info.aliases ?? []).filter((a) => a !== alias),
+        }));
     }
 
     /** A conversion saves once both amounts are numbers and the units differ. */
     protected setConversion(e: Entry, index: number, change: Partial<Conversion>): void {
         const list = [...(e.info.conversions ?? [])];
         const next = { ...list[index], ...change };
-        if (parseQuantity(next.qty) == null || parseQuantity(next.equals) == null) return this.problem.set('Amounts must be numbers');
-        if (normalizeUnit(next.unit) === normalizeUnit(next.toUnit)) return this.problem.set('The two units must differ');
+        if (parseQuantity(next.qty) == null || parseQuantity(next.equals) == null)
+            return this.problem.set('Amounts must be numbers');
+        if (normalizeUnit(next.unit) === normalizeUnit(next.toUnit))
+            return this.problem.set('The two units must differ');
         list[index] = next;
         this.set(e, { conversions: list });
     }
@@ -209,17 +252,32 @@ export class Ingredients {
     /** A new row starts from the units the recipes use, which is what usually needs relating. */
     protected addConversion(e: Entry): void {
         const [unit = '', toUnit = 'lb'] = e.units;
-        this.set(e, { conversions: [...(e.info.conversions ?? []), { qty: '1', unit, equals: '1', toUnit: toUnit === unit ? 'lb' : toUnit }] });
+        this.set(e, {
+            conversions: [
+                ...(e.info.conversions ?? []),
+                { qty: '1', unit, equals: '1', toUnit: toUnit === unit ? 'lb' : toUnit },
+            ],
+        });
     }
 
     protected removeConversion(e: Entry, index: number): void {
         this.set(e, { conversions: (e.info.conversions ?? []).filter((_, i) => i !== index) });
     }
 
-    protected setShowAs(e: Entry, index: number, unit: string, fromQty: string, fromUnit: string): void {
+    protected setShowAs(
+        e: Entry,
+        index: number,
+        unit: string,
+        fromQty: string,
+        fromUnit: string,
+    ): void {
         const list = [...(e.info.showAs ?? [])];
         const rule: ShowAsRule = { unit: unit.trim() };
-        if (fromQty.trim()) rule.from = { qty: fromQty.trim(), ...(fromUnit.trim() ? { unit: fromUnit.trim() } : {}) };
+        if (fromQty.trim())
+            rule.from = {
+                qty: fromQty.trim(),
+                ...(fromUnit.trim() ? { unit: fromUnit.trim() } : {}),
+            };
         list[index] = rule;
         this.set(e, { showAs: list.filter((r) => r.unit) });
     }
@@ -231,31 +289,60 @@ export class Ingredients {
     /** Confirm two look-alikes are different things, on both sides, so the pair stops being flagged. */
     protected separate(a: Entry, b: Entry): void {
         const mark = (id: string, other: string) =>
-            edit<IngredientInfo>('ingredient', id, (info) =>
-                info && tidy({ ...info, separateFrom: [...new Set([...(info.separateFrom ?? []), other])].sort() }),
+            edit<IngredientInfo>(
+                'ingredient',
+                id,
+                (info) =>
+                    info &&
+                    tidy({
+                        ...info,
+                        separateFrom: [...new Set([...(info.separateFrom ?? []), other])].sort(),
+                    }),
             );
         void this.store.change(mark(a.id, b.id), mark(b.id, a.id));
     }
 
     protected unseparate(a: Entry, otherId: string): void {
         const unmark = (id: string, other: string) =>
-            edit<IngredientInfo>('ingredient', id, (info) =>
-                info && tidy({ ...info, separateFrom: (info.separateFrom ?? []).filter((x) => x !== other) }),
+            edit<IngredientInfo>(
+                'ingredient',
+                id,
+                (info) =>
+                    info &&
+                    tidy({
+                        ...info,
+                        separateFrom: (info.separateFrom ?? []).filter((x) => x !== other),
+                    }),
             );
         void this.store.change(unmark(a.id, otherId), unmark(otherId, a.id));
     }
 
-    /** Merge `from` into `into`: every recipe and stock item follows, in one save, with Undo. */
+    /** Merge `from` into `into`: every recipe and what is on hand follow, in one save, with Undo. */
     protected merge(from: Entry, intoId: string): void {
         const into = this.entries().find((e) => e.id === intoId);
-        if (!into || into.unregistered || from.unregistered) return this.problem.set('Pick an ingredient to merge into');
+        if (!into || into.unregistered || from.unregistered)
+            return this.problem.set('Pick an ingredient to merge into');
         if (!confirm(`Merge “${from.info.name}” into “${into.info.name}”?`)) return;
-        const merged = mergeIngredient(from.id, into.id, this.store.registry(), this.store.recipes(), this.store.stock());
+        const merged = mergeIngredient(
+            from.id,
+            into.id,
+            this.store.registry(),
+            this.store.recipes(),
+        );
         const { undo } = this.store.undoable(
             remove('ingredient', from.id),
             ...Object.entries(merged.ingredients).map(([id, info]) => put('ingredient', id, info)),
-            ...merged.recipes.map((r) => put('recipe', r.id, r)),
-            ...merged.stock.map((s) => put('stock', s.id, s)),
+            ...merged.recipeIds.map((id) =>
+                edit<Recipe>(
+                    'recipe',
+                    id,
+                    (recipe) =>
+                        recipe && {
+                            ...recipe,
+                            ingredients: repointIngredients(recipe.ingredients, from.id, into.id),
+                        },
+                ),
+            ),
         );
         this.toasts.show(`Merged into ${into.info.name}`, { undo });
         void this.router.navigate(['/food/ingredients', into.id]);

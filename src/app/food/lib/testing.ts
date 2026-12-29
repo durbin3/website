@@ -1,5 +1,14 @@
 // Small builders for the rule specs.
-import { ActiveIngredient, Cooked, Meal, Recipe, RecipeIngredient, RecipesById } from './model';
+import {
+    ActiveIngredient,
+    Cooked,
+    Meal,
+    Recipe,
+    RecipeIngredient,
+    RecipesById,
+    StockChange,
+    StockItem,
+} from './model';
 
 export const CYCLE = '2026-10-26';
 
@@ -70,3 +79,17 @@ export const line = (
     ingredientId: null,
     ...extra,
 });
+
+/** Stock with the changes applied. */
+export function applyStockChanges(stock: StockItem[], changes: StockChange[]): StockItem[] {
+    const byId = new Map(changes.map((c) => [c.stockId, c]));
+    const kept = stock.flatMap((s) => {
+        const change = byId.get(s.id);
+        if (!change) return [s];
+        return change.after ? [change.after] : [];
+    });
+    const created = changes
+        .filter((c) => c.after && !stock.some((s) => s.id === c.stockId))
+        .map((c) => c.after!);
+    return [...kept, ...created];
+}

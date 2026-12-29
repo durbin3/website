@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FoodStore } from '../data/store';
-import { MemoryBackend, openStore, saved } from '../data/testing';
+import { MemoryBackend, openStore, settleScreen } from '../data/testing';
 import { IngredientInfo, Meal, Recipe } from '../lib/model';
 import { meal, recipe, row } from '../lib/testing';
 import { RecipeEditor } from './recipe-editor';
@@ -12,7 +12,9 @@ describe('Recipe editor', () => {
 
     const el = () => fixture.nativeElement as HTMLElement;
     const type = (selector: string, value: string, index = 0) => {
-        const input = el().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(selector)[index];
+        const input = el().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(selector)[
+            index
+        ];
         input.value = value;
         input.dispatchEvent(new Event('input'));
         fixture.detectChanges();
@@ -22,26 +24,27 @@ describe('Recipe editor', () => {
         buttons.find((b) => b.textContent!.replace(/\s+/g, ' ').trim().includes(label))!.click();
         fixture.detectChanges();
     };
-    const settle = async () => {
-        await fixture.whenStable();
-        await saved(store);
-        fixture.detectChanges();
-    };
-    const stored = (id: string) => backend.items.get(`recipe#${id}`)?.data as Recipe | undefined;
+    const settle = () => settleScreen(store, fixture);
+    const stored = (id: string) => backend.stored<Recipe>('recipe', id);
     const open = async (id?: string) => {
         store = await openStore(backend);
         fixture = TestBed.createComponent(RecipeEditor);
         if (id) fixture.componentRef.setInput('id', id);
-        fixture.detectChanges();
-        await fixture.whenStable();
-        fixture.detectChanges();
+        await settle();
     };
 
     beforeEach(() => {
         backend = new MemoryBackend()
             .seed('ingredient', 'black-pepper', { name: 'pepper', aliases: ['black pepper'] })
             .seed('ingredient', 'egg', { name: 'egg' })
-            .seed('recipe', 'omelette', recipe('omelette', [row('egg', '3')], { steps: ['Beat.', 'Fry.'], pairsWith: ['salad'] }))
+            .seed(
+                'recipe',
+                'omelette',
+                recipe('omelette', [row('egg', '3')], {
+                    steps: ['Beat.', 'Fry.'],
+                    pairsWith: ['salad'],
+                }),
+            )
             .seed('recipe', 'salad', recipe('salad', [row('egg', '1')], { category: 'side' }));
     });
 
@@ -61,7 +64,11 @@ describe('Recipe editor', () => {
         type('.step textarea', 'Mix and cook.', 0);
 
         // The name that matches nothing is marked as new before saving.
-        expect([...el().querySelectorAll('.pill')].map((p) => p.textContent!.trim())).toEqual(['= egg', '= pepper', 'new']);
+        expect([...el().querySelectorAll('.pill')].map((p) => p.textContent!.trim())).toEqual([
+            '= egg',
+            '= pepper',
+            'new',
+        ]);
         expect(fixture.componentInstance.dirty()).toBe(true);
 
         press('Create recipe');
@@ -69,14 +76,27 @@ describe('Recipe editor', () => {
 
         const made = stored('pepper-eggs')!;
         expect(made.name).toBe('Pepper Eggs');
-        expect(made.ingredients.map((i) => [i.original, i.modified?.ingredientId, i.modified?.quantity])).toEqual([
+        expect(
+            made.ingredients.map((i) => [
+                i.original,
+                i.modified?.ingredientId,
+                i.modified?.quantity,
+            ]),
+        ).toEqual([
             [null, 'egg', '2'],
             [null, 'black-pepper', 'a pinch'],
             [null, 'smoked-paprika', ''],
         ]);
-        expect(made.ingredients[0].modified).toEqual({ quantity: '2', unit: '', ingredientId: 'egg', note: '' });
+        expect(made.ingredients[0].modified).toEqual({
+            quantity: '2',
+            unit: '',
+            ingredientId: 'egg',
+            note: '',
+        });
         expect(made.steps).toEqual(['Mix and cook.']);
-        expect(backend.items.get('ingredient#smoked-paprika')?.data as IngredientInfo).toEqual({ name: 'Smoked Paprika' });
+        expect(backend.stored<IngredientInfo>('ingredient', 'smoked-paprika')).toEqual({
+            name: 'Smoked Paprika',
+        });
         expect(fixture.componentInstance.dirty()).toBe(false);
     });
 
@@ -109,8 +129,12 @@ describe('Recipe editor', () => {
     it('deleting a recipe takes its planned meals and its place as a side with it, but not history', async () => {
         backend
             .seed('meal', 'planned', meal('planned', 'salad'))
-            .seed('meal', 'made', meal('made', 'salad', '2026-10-01', { cookedId: 'c' }))
-            .seed('meal', 'with-side', meal('with-side', 'omelette', null, { sides: [{ recipeId: 'salad', scale: 1 }] }));
+            .seed('meal', 'made', meal('made', 'salad', '2026-10-01', { cookedOn: '2026-10-01' }))
+            .seed(
+                'meal',
+                'with-side',
+                meal('with-side', 'omelette', null, { sides: [{ recipeId: 'salad', scale: 1 }] }),
+            );
         spyOn(window, 'confirm').and.returnValue(true);
         await open('salad');
         press('Delete recipe');
@@ -119,7 +143,7 @@ describe('Recipe editor', () => {
         expect(stored('salad')).toBeUndefined();
         const meals = Object.fromEntries(backend.all<Meal>('meal').map((m) => [m.id, m]));
         expect(Object.keys(meals).sort()).toEqual(['made', 'with-side']);
-        expect(meals['with-side'].sides).toEqual([]);
-        expect(stored('omelette')!.pairsWith).toEqual([]);
+        expect(meals['with-side'].sides).toBeUndefined();
+        expect(stored('omelette')!.pairsWith).toBeUndefined();
     });
 });

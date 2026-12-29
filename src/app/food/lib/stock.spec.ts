@@ -1,8 +1,8 @@
 import { buildGroceryList } from './grocery';
 import { Registry, StockItem } from './model';
 import { computeNeeds } from './needs';
-import { applyStockChanges, cookingChanges, reverseStockChanges, shoppingChanges } from './stock';
-import { byId, meal, recipe, row } from './testing';
+import { cookingChanges, shoppingChanges } from './stock';
+import { applyStockChanges, byId, meal, recipe, row } from './testing';
 
 describe('stock', () => {
     const registry: Registry = {
@@ -147,23 +147,6 @@ describe('stock', () => {
         // Staples and notes without an amount are left alone.
         expect(after.some((s) => s.id === 's')).toBe(true);
         expect(after.some((s) => s.id === 'note')).toBe(true);
-    });
-
-    it('undo puts back exactly what cooking took', () => {
-        const changes = cookingChanges(parts, recipes, registry, full);
-        const after = applyStockChanges(full, changes);
-        const back = reverseStockChanges(after, changes);
-        expect(back).not.toBeNull();
-        expect(summary(applyStockChanges(after, back!))).toEqual(summary(full));
-    });
-
-    it('undo refuses when someone has edited that stock since', () => {
-        const changes = cookingChanges(parts, recipes, registry, full);
-        const after = applyStockChanges(full, changes);
-        const edited = after.map((s) => (s.id === 'e-new' ? { ...s, qty: '7' } : s));
-        expect(reverseStockChanges(edited, changes)).toBeNull();
-        // An item cooking used up, since re-added by hand, also blocks the undo.
-        expect(reverseStockChanges([...after, full[1]], changes)).toBeNull();
     });
 
     it('stock in a unit that does not convert is not touched', () => {

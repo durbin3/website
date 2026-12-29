@@ -1,16 +1,22 @@
 import { Injectable, inject } from '@angular/core';
 import { mealParts } from '../lib/meals';
-import { Cooked, Meal, MealPart, Recipe, StockChange } from '../lib/model';
-import { cookingChanges, reverseStockChanges } from '../lib/stock';
+import { Meal, MealPart, Recipe, StockChange } from '../lib/model';
+import { cookingChanges } from '../lib/stock';
 import { Toasts } from '../toasts/toasts';
 import { Planning } from './planning';
-import { Change, FoodStore, edit, put, remove } from './store';
+import { Change, FoodStore, edit, editStock, put } from './store';
 
 const newId = () => crypto.randomUUID();
 
-/** A stock change as a store change. */
-export const stockChange = (c: StockChange): Change =>
-    c.after ? put('stock', c.stockId, c.after) : remove('stock', c.stockId);
+/** A stock change as a store change, on the ingredient the stock belongs to. */
+export function stockEdit({ stockId, before, after }: StockChange): Change {
+    const { ingredientId, ...entry } = (after ?? before)!;
+    return editStock(ingredientId, (entries) => {
+        if (!after) return entries.filter((e) => e.id !== stockId);
+        const isListed = entries.some((e) => e.id === stockId);
+        return isListed ? entries.map((e) => (e.id === stockId ? entry : e)) : [...entries, entry];
+    });
+}
 
 /** Things more than one screen does, each as one save with an Undo. */
 @Injectable({ providedIn: 'root' })
@@ -37,14 +43,15 @@ export class FoodActions {
     }
 
     /**
-     * Record that something was made: a history entry, with its ingredients taken out of
-     * stock at the scale it was made, sides included. For a plan meal, pass the meal so it is
-     * marked cooked. Undo puts the amounts back.
+     * Record that something was made, and take its ingredients out of stock at the scale it was
+     * made, sides included. Undo puts the amounts back.
+     *
+     * @param meal The plan meal to mark cooked. Without one, a meal is added that is only history.
      */
     cook(
         made: { recipeId: string; date: string; scale: number; sides?: MealPart[] },
         meal?: Meal,
-    ): Cooked {
+    ): void {
         const parts = mealParts(made);
         const stockChanges = cookingChanges(
             parts,
@@ -52,51 +59,48 @@ export class FoodActions {
             this.store.registry(),
             this.store.stock(),
         );
-        const cooked: Cooked = {
-            id: newId(),
-            recipeId: made.recipeId,
-            date: made.date,
-            scale: made.scale,
-            ...(made.sides?.length ? { sides: made.sides } : {}),
-            ...(meal ? { mealId: meal.id } : {}),
-            ...(stockChanges.length ? { stockChanges } : {}),
-        };
         const { undo } = this.store.undoable(
-            put('cooked', cooked.id, cooked),
-            ...stockChanges.map(stockChange),
-            ...(meal
-                ? [
-                      edit<Meal>('meal', meal.id, (m) => {
-                          if (!m) return m;
-                          const { skipped: _, ...rest } = m;
-                          return { ...rest, cookedId: cooked.id };
-                      }),
-                  ]
-                : []),
+            meal ? this.markCooked(meal.id, made.date) : this.addCooked(made),
+            ...stockChanges.map(stockEdit),
         );
         const name = this.store.recipesById()[made.recipeId]?.name ?? 'Meal';
         this.toasts.show(`${name} cooked`, { undo });
-        return cooked;
+    }
+
+    private markCooked(mealId: string, date: string): Change {
+        return edit<Meal>('meal', mealId, (meal) => {
+            if (!meal) return meal;
+            const { skipped: _, ...rest } = meal;
+            return { ...rest, cookedOn: date };
+        });
+    }
+
+    private addCooked(made: { recipeId: string; date: string; scale: number }): Change {
+        const meal: Meal = {
+            id: newId(),
+            recipeId: made.recipeId,
+            cycle: this.planning.cycle(),
+            date: made.date,
+            scale: made.scale,
+            cookedOn: made.date,
+            isUnplanned: true,
+        };
+        return put('meal', meal.id, meal);
     }
 
     /**
-     * Take back "cooked": the history entry goes, and what cooking took returns to stock.
-     * Refused if that stock has been edited since, so a later correction is never overwritten.
+     * Mark a meal as not cooked after all, which also drops its ratings. On hand stays as it is:
+     * only the Undo offered right after cooking puts the ingredients back.
      */
     uncook(meal: Meal): void {
-        const cooked = this.store.cooked().find((c) => c.id === meal.cookedId);
-        if (!cooked) return;
-        const back = reverseStockChanges(this.store.stock(), cooked.stockChanges ?? []);
-        if (!back) return this.toasts.error('On hand has changed since, so it can’t be undone');
-        void this.store.change(
-            remove('cooked', cooked.id),
-            ...back.map(stockChange),
+        const { undo } = this.store.undoable(
             edit<Meal>('meal', meal.id, (m) => {
                 if (!m) return m;
-                const { cookedId: _, ...rest } = m;
+                const { cookedOn: _, ratings: __, ratingNote: ___, ...rest } = m;
                 return rest;
             }),
         );
+        this.toasts.show('Not cooked', { undo });
     }
 
     /** A past meal that wasn't made. It never touches stock. */
@@ -108,9 +112,9 @@ export class FoodActions {
     }
 
     /** One person's score for a time it was made. Giving the same score again clears it. */
-    rate(cookedId: string, person: string, score: number): void {
+    rate(mealId: string, person: string, score: number): void {
         void this.store.change(
-            edit<Cooked>('cooked', cookedId, (c) => {
+            edit<Meal>('meal', mealId, (c) => {
                 if (!c) return c;
                 const ratings = { ...c.ratings };
                 if (ratings[person] === score) delete ratings[person];
@@ -120,9 +124,9 @@ export class FoodActions {
         );
     }
 
-    rateNote(cookedId: string, note: string): void {
+    rateNote(mealId: string, note: string): void {
         void this.store.change(
-            edit<Cooked>('cooked', cookedId, (c) => {
+            edit<Meal>('meal', mealId, (c) => {
                 if (!c) return c;
                 const { ratingNote: _, ...rest } = c;
                 return note.trim() ? { ...rest, ratingNote: note.trim() } : rest;

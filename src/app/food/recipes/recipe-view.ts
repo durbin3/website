@@ -5,7 +5,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { FoodActions } from '../data/actions';
 import { Planning } from '../data/planning';
-import { FoodStore } from '../data/store';
+import { FoodStore, Need } from '../data/store';
 import { formatDay } from '../lib/dates';
 import { mainsFor, mealServings, pairedSides } from '../lib/meals';
 import { formatRating, recentCooked, recipeRatings } from '../lib/ratings';
@@ -38,12 +38,27 @@ export class RecipeView {
     protected readonly formatDay = formatDay;
     protected readonly formatRating = formatRating;
 
-    protected readonly recipe = computed(() => this.store.recipesById()[this.id()]);
-    protected readonly isSide = computed(
-        () => !!this.recipe() && categoryOf(this.recipe()) === 'side',
+    /** This recipe and its paired sides in full. The recipe list is for the mains a side goes with. */
+    protected readonly loaded = this.store.need(() => [
+        'recipes',
+        'ingredients',
+        'meals',
+        'settings',
+        `recipe:${this.id()}`,
+        ...(this.recipe()?.pairsWith ?? []).map((id): Need => `recipe:${id}`),
+    ]);
+    protected readonly recipe = computed(() =>
+        this.store.has(`recipe:${this.id()}`) ? this.store.recipesById()[this.id()] : undefined,
     );
-    protected readonly issues = computed(() => (this.recipe() ? recipeIssues(this.recipe()) : []));
-    protected readonly sides = computed(() => pairedSides(this.recipe(), this.store.recipesById()));
+    protected readonly isSide = computed(
+        () => !!this.recipe() && categoryOf(this.recipe()!) === 'side',
+    );
+    protected readonly issues = computed(() => (this.recipe() ? recipeIssues(this.recipe()!) : []));
+    protected readonly sides = computed(() =>
+        pairedSides(this.recipe(), this.store.recipesById()).filter((side) =>
+            this.store.has(`recipe:${side.id}`),
+        ),
+    );
     protected readonly goesWith = computed(() =>
         this.isSide() ? mainsFor(this.id(), this.store.recipes()) : [],
     );
@@ -83,7 +98,7 @@ export class RecipeView {
             .filter(
                 (m) =>
                     m.recipeId === this.id() &&
-                    !m.cookedId &&
+                    !m.cookedOn &&
                     !m.skipped &&
                     m.date &&
                     m.date >= now,
@@ -101,7 +116,8 @@ export class RecipeView {
     constructor() {
         const title = inject(Title);
         effect(() => {
-            if (this.recipe()) title.setTitle(`${this.recipe().name} · Food Dashboard`);
+            const recipe = this.recipe();
+            if (recipe) title.setTitle(`${recipe.name} · Food Dashboard`);
         });
     }
 
@@ -112,7 +128,7 @@ export class RecipeView {
     }
 
     protected addToPlan(): void {
-        this.actions.addMeal(this.recipe(), this.scale());
+        this.actions.addMeal(this.recipe()!, this.scale());
     }
 
     protected setServings(text: string): void {

@@ -104,7 +104,7 @@ export const leftoversToPlace = (
 ) => Math.max(0, (mealServings(meal, recipe)?.leftovers ?? 0) - (meal.leftovers?.length ?? 0));
 
 /** A meal still to be made: on the plan, not takeout, neither cooked nor skipped. Only these need groceries. */
-export const isUncooked = (meal: Meal) => !meal.takeout && !meal.cookedId && !meal.skipped;
+export const isUncooked = (meal: Meal) => !meal.takeout && !meal.cookedOn && !meal.skipped;
 
 /** A past, dated meal nobody has answered for yet. It shows "Cooked?" and leaves stock alone until answered. */
 export const needsCookedAnswer = (meal: Meal, now: string) =>

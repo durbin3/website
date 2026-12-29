@@ -1,10 +1,27 @@
-import { Component, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+    Component,
+    HostListener,
+    computed,
+    effect,
+    inject,
+    input,
+    signal,
+    untracked,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CanDeactivateFn, Router } from '@angular/router';
-import { FoodStore, edit, put, remove } from '../data/store';
+import { Change, FoodStore, Need, edit, put, remove } from '../data/store';
 import { fillKnownConversions, linkRecipe } from '../lib/link';
 import { matchIngredient, suggestIngredients } from '../lib/match';
-import { Category, IngredientLine, Meal, Recipe, RecipeIngredient, StepUse } from '../lib/model';
+import {
+    Category,
+    IngredientInfo,
+    IngredientLine,
+    Meal,
+    Recipe,
+    RecipeIngredient,
+    StepUse,
+} from '../lib/model';
 import { formatIngredient } from '../lib/quantity';
 import { CATEGORIES, newRecipe, sameIngredient, unparsedQuantity, withNames } from '../lib/recipe';
 import { EFFORT_LABELS } from '../lib/settings';
@@ -56,7 +73,8 @@ const blankRow = (group: string): Row => ({
 });
 
 function toDraft(recipe: Recipe): Draft {
-    const stored = recipe.stepIngredients?.length === recipe.steps.length ? recipe.stepIngredients : null;
+    const stored =
+        recipe.stepIngredients?.length === recipe.steps.length ? recipe.stepIngredients : null;
     return {
         name: recipe.name,
         source: recipe.source ?? '',
@@ -107,7 +125,18 @@ export class RecipeEditor {
     protected readonly efforts = Object.entries(EFFORT_LABELS).map(([n, label]) => ({ n, label }));
     protected readonly formatIngredient = formatIngredient;
 
-    protected readonly existing = computed(() => (this.id() ? this.store.recipesById()[this.id()!] : undefined));
+    /** The amounts in every recipe are for working out which unit conversions an ingredient needs. */
+    protected readonly loaded = this.store.need(() => [
+        'amounts',
+        'ingredients',
+        'meals',
+        'settings',
+        ...(this.id() ? [`recipe:${this.id()}` as Need] : []),
+    ]);
+    /** The stored recipe, only once all of it is loaded: saving from part of it would erase its steps. */
+    protected readonly existing = computed(() =>
+        this.id() && this.loaded() ? this.store.recipesById()[this.id()!] : undefined,
+    );
     protected readonly draft = signal<Draft>(toDraft(newRecipe('', new Set())));
     /** The draft as last saved or loaded, to tell whether anything has changed. */
     private readonly saved = signal(JSON.stringify(this.draft()));
@@ -125,8 +154,14 @@ export class RecipeEditor {
         return groups.length ? groups : [{ name: '', rows: [] }];
     });
     protected readonly hasOriginals = computed(() => this.draft().rows.some((r) => r.original));
-    protected readonly sides = computed(() => this.store.recipes().filter((r) => r.category === 'side' && r.id !== this.id()));
-    protected readonly knownNames = computed(() => Object.values(this.store.registry().ingredients).map((i) => i.name).sort());
+    protected readonly sides = computed(() =>
+        this.store.recipes().filter((r) => r.category === 'side' && r.id !== this.id()),
+    );
+    protected readonly knownNames = computed(() =>
+        Object.values(this.store.registry().ingredients)
+            .map((i) => i.name)
+            .sort(),
+    );
 
     constructor() {
         const title = inject(Title);
@@ -163,12 +198,21 @@ export class RecipeEditor {
         if (!row.item.trim()) return { suggestions: [] };
         const registry = this.store.registry();
         const match = matchIngredient(row.item, registry);
-        if (match) return { same: match.how === 'name' ? undefined : registry.ingredients[match.id].name, suggestions: [] };
-        return { isNew: true, suggestions: suggestIngredients(row.item, registry).map((s) => s.name) };
+        if (match)
+            return {
+                same: match.how === 'name' ? undefined : registry.ingredients[match.id].name,
+                suggestions: [],
+            };
+        return {
+            isNew: true,
+            suggestions: suggestIngredients(row.item, registry).map((s) => s.name),
+        };
     }
 
     protected setRow(row: Row, change: Partial<Row>): void {
-        this.set({ rows: this.draft().rows.map((r) => (r.id === row.id ? { ...r, ...change } : r)) });
+        this.set({
+            rows: this.draft().rows.map((r) => (r.id === row.id ? { ...r, ...change } : r)),
+        });
     }
 
     /** Back to the imported line. */
@@ -195,13 +239,17 @@ export class RecipeEditor {
 
     /** Renaming a group to an existing group's name merges them. */
     protected renameGroup(from: string, to: string): void {
-        this.set({ rows: this.draft().rows.map((r) => (r.group === from ? { ...r, group: to.trim() } : r)) });
+        this.set({
+            rows: this.draft().rows.map((r) => (r.group === from ? { ...r, group: to.trim() } : r)),
+        });
     }
 
     // --- Steps -----------------------------------------------------------------------------
 
     protected setStep(index: number, value: string): void {
-        this.set({ steps: this.draft().steps.map((s, i) => (i === index ? { ...s, text: value } : s)) });
+        this.set({
+            steps: this.draft().steps.map((s, i) => (i === index ? { ...s, text: value } : s)),
+        });
     }
 
     protected addStep(): void {
@@ -228,7 +276,10 @@ export class RecipeEditor {
 
     protected togglePair(id: string): void {
         const pairs = this.draft().pairsWith;
-        if (id) this.set({ pairsWith: pairs.includes(id) ? pairs.filter((p) => p !== id) : [...pairs, id] });
+        if (id)
+            this.set({
+                pairsWith: pairs.includes(id) ? pairs.filter((p) => p !== id) : [...pairs, id],
+            });
     }
 
     // --- Saving ----------------------------------------------------------------------------
@@ -249,14 +300,26 @@ export class RecipeEditor {
     /** The recipe as it will be stored, before its ingredient names are linked. */
     private build(): Recipe {
         const d = this.draft();
-        const base = this.existing() ?? newRecipe(d.name, new Set(Object.keys(this.store.recipesById())));
+        const base =
+            this.existing() ?? newRecipe(d.name, new Set(Object.keys(this.store.recipesById())));
         // Rows never filled in, and blank steps, are dropped.
         const rows = d.rows.filter((r) => r.original || r.item.trim());
         const steps = d.steps.filter((s) => s.text.trim());
         const kept = new Set(rows.map((r) => r.id));
         const ingredients = rows.map((r): RecipeIngredient => {
-            const current: IngredientLine = { quantity: r.quantity.trim(), unit: r.unit.trim(), item: r.item.trim(), ingredientId: null, note: r.note.trim() };
-            return { id: r.id, group: r.group, original: r.original, modified: r.original && sameIngredient(r.original, current) ? null : current };
+            const current: IngredientLine = {
+                quantity: r.quantity.trim(),
+                unit: r.unit.trim(),
+                item: r.item.trim(),
+                ingredientId: null,
+                note: r.note.trim(),
+            };
+            return {
+                id: r.id,
+                group: r.group,
+                original: r.original,
+                modified: r.original && sameIngredient(r.original, current) ? null : current,
+            };
         });
         const { stepIngredients: _, trueServings: __, pairsWith: ___, ...rest } = base;
         const trueServings = number(d.trueServings);
@@ -270,7 +333,14 @@ export class RecipeEditor {
             effort: number(d.effort) || null,
             prepMinutes: number(d.prepMinutes),
             cookMinutes: number(d.cookMinutes),
-            tags: [...new Set(d.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))],
+            tags: [
+                ...new Set(
+                    d.tags
+                        .split(',')
+                        .map((t) => t.trim().toLowerCase())
+                        .filter(Boolean),
+                ),
+            ],
             ...(d.category === 'main' && d.pairsWith.length ? { pairsWith: d.pairsWith } : {}),
             ingredients,
             steps: steps.map((s) => s.text.trim()),
@@ -288,18 +358,26 @@ export class RecipeEditor {
      */
     protected async save(): Promise<void> {
         if (!this.draft().name.trim()) return this.toasts.error('Name the recipe');
-        if (this.saving()) return;
+        if (this.saving() || !this.loaded()) return;
         this.saving.set(true);
         const { recipe, registry } = linkRecipe(this.build(), this.store.registry());
         const others = this.store.recipes().filter((r) => r.id !== recipe.id);
         const before = this.store.registry().ingredients;
         const filled = fillKnownConversions(registry, [...others, recipe]);
         const ingredients = { ...registry.ingredients, ...filled };
-        const changedIngredients = Object.entries(ingredients).filter(([id, info]) => before[id] !== info);
+        const changedIngredients = Object.entries(ingredients).filter(
+            ([id, info]) => before[id] !== info,
+        );
 
         const ok = await this.store.change(
             put('recipe', recipe.id, recipe),
-            ...changedIngredients.map(([id, info]) => put('ingredient', id, info)),
+            ...changedIngredients.map(([id, info]): Change => {
+                // Only the conversions of a known ingredient change here, so leave the rest of it as stored.
+                const { conversions } = info;
+                return edit<IngredientInfo>('ingredient', id, (now) =>
+                    now ? { ...now, conversions } : info,
+                );
+            }),
         );
         this.saving.set(false);
         if (!ok) return;
@@ -318,14 +396,36 @@ export class RecipeEditor {
         const meals = this.store.meals();
         const { undo } = this.store.undoable(
             remove('recipe', recipe.id),
-            ...meals.filter((m) => m.recipeId === recipe.id && !m.cookedId).map((m) => remove('meal', m.id)),
+            ...meals
+                .filter((m) => m.recipeId === recipe.id && !m.cookedOn)
+                .map((m) => remove('meal', m.id)),
             ...meals
                 .filter((m) => m.sides?.some((s) => s.recipeId === recipe.id))
-                .map((m) => edit<Meal>('meal', m.id, (now) => now && { ...now, sides: (now.sides ?? []).filter((s) => s.recipeId !== recipe.id) })),
+                .map((m) =>
+                    edit<Meal>(
+                        'meal',
+                        m.id,
+                        (now) =>
+                            now && {
+                                ...now,
+                                sides: (now.sides ?? []).filter((s) => s.recipeId !== recipe.id),
+                            },
+                    ),
+                ),
             ...this.store
                 .recipes()
                 .filter((r) => r.pairsWith?.includes(recipe.id))
-                .map((r) => edit<Recipe>('recipe', r.id, (now) => now && { ...now, pairsWith: (now.pairsWith ?? []).filter((p) => p !== recipe.id) })),
+                .map((r) =>
+                    edit<Recipe>(
+                        'recipe',
+                        r.id,
+                        (now) =>
+                            now && {
+                                ...now,
+                                pairsWith: (now.pairsWith ?? []).filter((p) => p !== recipe.id),
+                            },
+                    ),
+                ),
         );
         this.reset(this.draft());
         this.toasts.show(`Deleted ${recipe.name}`, { undo });

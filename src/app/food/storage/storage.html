@@ -1,94 +1,105 @@
-<nav class="chips" aria-label="Place">
-    @for (p of places; track p.key) {
-        <a class="chip" [class.on]="p === place()" [routerLink]="['/food/storage', p.key]">
-            {{ p.label }} <span class="count">{{ counts()[p.key] }}</span>
-        </a>
-    }
-</nav>
-
-<form class="add" (submit)="$event.preventDefault(); add(name, qty, unit)">
-    <input
-        #name
-        class="field name"
-        list="food-ingredient-names"
-        [placeholder]="'Add to ' + place().label.toLowerCase()"
-        aria-label="Ingredient"
-    />
-    <datalist id="food-ingredient-names">
-        @for (n of names(); track n) {
-            <option [value]="n"></option>
+@if (loaded()) {
+    <nav class="chips" aria-label="Place">
+        @for (p of places; track p.key) {
+            <a class="chip" [class.on]="p === place()" [routerLink]="['/food/storage', p.key]">
+                {{ p.label }} <span class="count">{{ counts()[p.key] }}</span>
+            </a>
         }
-    </datalist>
-    <input #qty class="field" placeholder="Amount" aria-label="Amount" />
-    <input #unit class="field" placeholder="Unit" aria-label="Unit" />
-    <button class="btn">Add</button>
-</form>
+    </nav>
 
-<ng-template #row let-r>
-    <li [class.stale]="r.stale">
-        <span class="name">{{ r.name }}</span>
-        @if (r.staple) {
-            <span class="amount muted">have it</span>
-        } @else {
-            <span class="amount">
-                <input
-                    class="field"
-                    [class.bad]="r.unread"
-                    aria-label="Amount"
-                    [placeholder]="'none'"
-                    [value]="r.item.qty ?? ''"
-                    (change)="set(r.item, { qty: $any($event.target).value.trim() })"
-                />
-                <input
-                    class="field"
-                    aria-label="Unit"
-                    placeholder="each"
-                    [value]="r.item.unit ?? ''"
-                    (change)="set(r.item, { unit: $any($event.target).value.trim() })"
-                />
-            </span>
-        }
-        <span class="keeps" [class.warn]="r.stale">{{ r.keeps }}</span>
+    <form class="add" (submit)="$event.preventDefault(); add(name, qty, unit)">
         <input
-            class="field added"
-            type="date"
-            aria-label="Added"
-            [value]="r.item.added ?? ''"
-            (change)="set(r.item, { added: $any($event.target).value })"
+            #name
+            class="field name"
+            list="food-ingredient-names"
+            [placeholder]="'Add to ' + place().label.toLowerCase()"
+            aria-label="Ingredient"
         />
-        <select
-            class="field"
-            aria-label="Move to"
-            [value]="r.item.location ?? ''"
-            (change)="set(r.item, { location: $any($event.target).value })"
-        >
-            @for (p of places; track p.key) {
-                <option [value]="p.location" [selected]="p.location === (r.item.location ?? '')">
-                    {{ p.label }}
-                </option>
+        <datalist id="food-ingredient-names">
+            @for (n of names(); track n) {
+                <option [value]="n"></option>
             }
-        </select>
-        <button class="link remove" aria-label="Remove" (click)="removeItem(r)">×</button>
-    </li>
-</ng-template>
+        </datalist>
+        <input #qty class="field" placeholder="Amount" aria-label="Amount" />
+        <input #unit class="field" placeholder="Unit" aria-label="Unit" />
+        <button class="btn">Add</button>
+    </form>
 
-@if (counted().length) {
-    <ul class="card">
-        @for (r of counted(); track r.item.id) {
-            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" />
-        }
-    </ul>
-}
+    <ng-template #row let-r>
+        <li [class.stale]="r.stale">
+            <span class="name">{{ r.name }}</span>
+            @if (r.staple) {
+                <span class="amount muted">have it</span>
+            } @else {
+                <span class="amount">
+                    <input
+                        class="field"
+                        [class.bad]="r.unread"
+                        aria-label="Amount"
+                        [placeholder]="'none'"
+                        [value]="r.item.qty ?? ''"
+                        (change)="set(r.item, { qty: $any($event.target).value.trim() })"
+                    />
+                    <input
+                        class="field"
+                        aria-label="Unit"
+                        placeholder="each"
+                        [value]="r.item.unit ?? ''"
+                        (change)="set(r.item, { unit: $any($event.target).value.trim() })"
+                    />
+                </span>
+            }
+            <span class="keeps" [class.warn]="r.stale">{{ r.keeps }}</span>
+            <input
+                class="field added"
+                type="date"
+                aria-label="Added"
+                [value]="r.item.added ?? ''"
+                (change)="set(r.item, { added: $any($event.target).value })"
+            />
+            <select
+                class="field"
+                aria-label="Move to"
+                [value]="r.item.location ?? ''"
+                (change)="set(r.item, { location: $any($event.target).value })"
+            >
+                @for (p of places; track p.key) {
+                    <option
+                        [value]="p.location"
+                        [selected]="p.location === (r.item.location ?? '')"
+                    >
+                        {{ p.label }}
+                    </option>
+                }
+            </select>
+            <button class="link remove" aria-label="Remove" (click)="removeItem(r)">×</button>
+        </li>
+    </ng-template>
 
-@if (staples().length) {
-    <h2>Staples</h2>
-    <ul class="card">
-        @for (r of staples(); track r.item.id) {
-            <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" />
-        }
-    </ul>
-}
+    @if (counted().length) {
+        <ul class="card">
+            @for (r of counted(); track r.item.id) {
+                <ng-container
+                    [ngTemplateOutlet]="row"
+                    [ngTemplateOutletContext]="{ $implicit: r }"
+                />
+            }
+        </ul>
+    }
 
-@if (store.loaded() && !counted().length && !staples().length) {
-    <p class="muted empty">Nothing here</p>
+    @if (staples().length) {
+        <h2>Staples</h2>
+        <ul class="card">
+            @for (r of staples(); track r.item.id) {
+                <ng-container
+                    [ngTemplateOutlet]="row"
+                    [ngTemplateOutletContext]="{ $implicit: r }"
+                />
+            }
+        </ul>
+    }
+
+    @if (!counted().length && !staples().length) {
+        <p class="muted empty">Nothing here</p>
+    }
 }

@@ -1,5 +1,5 @@
 // Stock is what is in the house now. Shopping adds to it and cooking takes from it. Both
-// return the exact changes they made, so Undo can reverse that one change and nothing else.
+// return the exact changes they made.
 //
 // Staples stay have-it-or-not. Amounts drift from reality over time (a spill, a snack), so
 // they stay editable by hand; nothing here tries to be exact beyond the recipes' numbers.
@@ -113,34 +113,4 @@ export function cookingChanges(
         }
     }
     return changes;
-}
-
-/** Stock with the changes applied. */
-export function applyStockChanges(stock: StockItem[], changes: StockChange[]): StockItem[] {
-    const byId = new Map(changes.map((c) => [c.stockId, c]));
-    const kept = stock.flatMap((s) => {
-        const change = byId.get(s.id);
-        if (!change) return [s];
-        return change.after ? [change.after] : [];
-    });
-    const created = changes
-        .filter((c) => c.after && !stock.some((s) => s.id === c.stockId))
-        .map((c) => c.after!);
-    return [...kept, ...created];
-}
-
-const same = (a: StockItem | null | undefined, b: StockItem | null) =>
-    JSON.stringify(a ?? null) === JSON.stringify(b);
-
-/**
- * The changes that undo `changes`, or null when one of the stock items has been edited
- * since. Undo reverses one change; it never overwrites someone else's later edit.
- */
-export function reverseStockChanges(
-    stock: StockItem[],
-    changes: StockChange[],
-): StockChange[] | null {
-    const byId = new Map(stock.map((s) => [s.id, s]));
-    if (!changes.every((c) => same(byId.get(c.stockId), c.after))) return null;
-    return changes.map((c) => ({ stockId: c.stockId, before: c.after, after: c.before }));
 }

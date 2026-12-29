@@ -1,64 +1,66 @@
-<section class="card">
-    <h2>Shopping</h2>
-    <div class="grid">
-        <label for="last-trip">Last trip</label>
-        <input
-            id="last-trip"
-            class="field"
-            type="date"
-            [value]="lastTrip()"
-            (change)="setLastTrip($any($event.target).value)"
-        />
-        <span>Next trip</span>
-        <span>{{ nextTrip() }}</span>
-    </div>
-</section>
-
-<section class="card">
-    <h2>Usual week</h2>
-    <div class="grid week">
-        @for (day of weekdays; track day) {
-            <label [class.muted]="settings().noCookDays.includes(day)">
-                <input
-                    type="checkbox"
-                    [checked]="!settings().noCookDays.includes(day)"
-                    (change)="setCook(day, $any($event.target).checked)"
-                />
-                {{ weekdayLabels[day] }}
-            </label>
-            <select
+@if (loaded()) {
+    <section class="card">
+        <h2>Shopping</h2>
+        <div class="grid">
+            <label for="last-trip">Last trip</label>
+            <input
+                id="last-trip"
                 class="field"
-                [attr.aria-label]="'Effort up to, ' + weekdayLabels[day]"
-                [disabled]="settings().noCookDays.includes(day)"
-                (change)="setEffort(day, +$any($event.target).value)"
-            >
-                @for (e of efforts; track e.n) {
-                    <option [value]="e.n" [selected]="e.n === settings().dayEffort[day]">
-                        Up to {{ e.n }} · {{ e.label }}
-                    </option>
-                }
-            </select>
-        }
-    </div>
-</section>
+                type="date"
+                [value]="lastTrip()"
+                (change)="setLastTrip($any($event.target).value)"
+            />
+            <span>Next trip</span>
+            <span>{{ nextTrip() }}</span>
+        </div>
+    </section>
 
-<section class="card">
-    <h2>Suggestions</h2>
-    <div class="grid">
-        @for (w of weights; track w.key) {
-            <label [for]="'weight-' + w.key" [title]="w.tip">{{ w.label }}</label>
-            <span class="slider">
-                <input
-                    [id]="'weight-' + w.key"
-                    type="range"
-                    min="0"
-                    max="3"
-                    step="0.5"
-                    [value]="settings().weights[w.key]"
-                    (change)="setWeight(w.key, +$any($event.target).value)"
-                />
-                <span class="muted">{{ settings().weights[w.key] }}×</span>
-            </span>
-        }
-    </div>
-</section>
+    <section class="card">
+        <h2>Usual week</h2>
+        <div class="grid week">
+            @for (day of weekdays; track day) {
+                <label [class.muted]="settings().noCookDays.includes(day)">
+                    <input
+                        type="checkbox"
+                        [checked]="!settings().noCookDays.includes(day)"
+                        (change)="setCook(day, $any($event.target).checked)"
+                    />
+                    {{ weekdayLabels[day] }}
+                </label>
+                <select
+                    class="field"
+                    [attr.aria-label]="'Effort up to, ' + weekdayLabels[day]"
+                    [disabled]="settings().noCookDays.includes(day)"
+                    (change)="setEffort(day, +$any($event.target).value)"
+                >
+                    @for (e of efforts; track e.n) {
+                        <option [value]="e.n" [selected]="e.n === settings().dayEffort[day]">
+                            Up to {{ e.n }} · {{ e.label }}
+                        </option>
+                    }
+                </select>
+            }
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Suggestions</h2>
+        <div class="grid">
+            @for (w of weights; track w.key) {
+                <label [for]="'weight-' + w.key" [title]="w.tip">{{ w.label }}</label>
+                <span class="slider">
+                    <input
+                        [id]="'weight-' + w.key"
+                        type="range"
+                        min="0"
+                        max="3"
+                        step="0.5"
+                        [value]="settings().weights[w.key]"
+                        (change)="setWeight(w.key, +$any($event.target).value)"
+                    />
+                    <span class="muted">{{ settings().weights[w.key] }}×</span>
+                </span>
+            }
+        </div>
+    </section>
+}

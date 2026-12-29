@@ -54,12 +54,6 @@ export class FoodShell {
         this.more.some((page) => this.url().startsWith(`/food/${page.path}`)),
     );
 
-    constructor() {
-        void this.store.load().then(() => {
-            if (this.store.loadError()) this.toasts.error(this.store.loadError());
-        });
-    }
-
     /** Recipe pages keep the Recipes tab lit; every other tab matches its own path. */
     protected isActive(path: string): boolean {
         const url = this.url().split(/[?#]/)[0];

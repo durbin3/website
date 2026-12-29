@@ -5,7 +5,17 @@ import { RouterLink } from '@angular/router';
 import { FoodActions } from '../data/actions';
 import { Planning } from '../data/planning';
 import { FoodStore, edit, put, remove } from '../data/store';
-import { CYCLE_DAYS, addDays, cycleStart, formatCycle, formatDay, formatShortDay, mealsForCycle, moveMeal } from '../lib/dates';
+import { isSameValue } from '../data/tables';
+import {
+    CYCLE_DAYS,
+    addDays,
+    cycleStart,
+    formatCycle,
+    formatDay,
+    formatShortDay,
+    mealsForCycle,
+    moveMeal,
+} from '../lib/dates';
 import {
     TAKEOUT,
     isUncooked,
@@ -68,8 +78,6 @@ interface DayView {
     leftoverSuggestion: Card | null;
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
 /** One two-week cycle: the meals picked for it, and the day each is on. */
 @Component({
     selector: 'food-plan',
@@ -83,6 +91,13 @@ export class Plan {
     protected readonly actions = inject(FoodActions);
     private readonly toasts = inject(Toasts);
 
+    /** Suggestions compare every recipe's ingredients, so this needs all their amounts. */
+    protected readonly loaded = this.store.need(() => [
+        'amounts',
+        'ingredients',
+        'meals',
+        'settings',
+    ]);
     protected readonly efforts = [1, 2, 3, 4, 5];
     protected readonly effortLabels = EFFORT_LABELS;
     protected readonly formatDay = formatDay;
@@ -92,7 +107,9 @@ export class Plan {
     protected readonly range = computed(() => formatCycle(this.cycle()));
     protected readonly shopping = computed(() => formatDay(addDays(this.cycle(), -1)));
     protected readonly meals = computed(() => mealsForCycle(this.store.meals(), this.cycle()));
-    protected readonly days = computed(() => cycleDays(this.cycle(), this.store.settings(), this.store.days()));
+    protected readonly days = computed(() =>
+        cycleDays(this.cycle(), this.store.settings(), this.store.days()),
+    );
 
     private readonly context = computed(() => ({
         meals: this.meals(),
@@ -109,7 +126,9 @@ export class Plan {
      */
     private readonly recommendation = computed(() => {
         const saved = this.store.suggestions()[this.cycle()];
-        return recommendationStillFits(saved, this.context()) ? saved : buildRecommendation(this.context());
+        return recommendationStillFits(saved, this.context())
+            ? saved
+            : buildRecommendation(this.context());
     });
     private readonly warnings = computed(() => cycleWarnings(this.context()));
     private readonly leftoverDays = computed(() =>
@@ -129,25 +148,34 @@ export class Plan {
             const servings = recipe ? mealServings(meal, recipe) : null;
             const minutes = recipe ? totalMinutes(recipe) : null;
             const allowed = meal.date ? budget.get(meal.date) : undefined;
-            const suggested = meal.date || meal.takeout ? null : (this.recommendation().days[meal.id] ?? null);
+            const suggested =
+                meal.date || meal.takeout ? null : (this.recommendation().days[meal.id] ?? null);
             const facts = [
                 minutes != null ? formatMinutes(minutes) : '',
                 meal.scale !== 1 ? `×${formatQuantity(meal.scale)}` : '',
-                servings && servings.nights > 1 ? `${servings.guessed ? '~' : ''}${servings.nights} dinners` : '',
-                !meal.date && !meal.takeout ? (suggested ? `suggested ${formatShortDay(suggested)}` : 'no free day') : '',
+                servings && servings.nights > 1
+                    ? `${servings.guessed ? '~' : ''}${servings.nights} dinners`
+                    : '',
+                !meal.date && !meal.takeout
+                    ? suggested
+                        ? `suggested ${formatShortDay(suggested)}`
+                        : 'no free day'
+                    : '',
                 meal.date && allowed === null ? 'no-cook day' : '',
             ];
             return {
                 meal,
                 name: (meal.takeout ? '🥡 ' : '') + mealName(meal, recipes),
-                sides: (meal.sides ?? []).map((s) => `+ ${recipes[s.recipeId]?.name ?? s.recipeId}`).join(' '),
+                sides: (meal.sides ?? [])
+                    .map((s) => `+ ${recipes[s.recipeId]?.name ?? s.recipeId}`)
+                    .join(' '),
                 facts: facts.filter(Boolean),
                 effort,
                 over: effort != null && allowed != null && effort > allowed,
                 warnings: this.warnings().byMeal[meal.id] ?? [],
                 suggested,
                 ask: needsCookedAnswer(meal, now),
-                cooked: !!meal.cookedId,
+                cooked: !!meal.cookedOn,
             };
         });
     });
@@ -156,7 +184,10 @@ export class Plan {
     /** Placed meals that make more dinners than they have nights for. */
     protected readonly leftoversToPlace = computed(() =>
         this.cards().filter(
-            (c) => c.meal.date && isUncooked(c.meal) && leftoversToPlace(c.meal, this.store.recipesById()[c.meal.recipeId ?? '']) > 0,
+            (c) =>
+                c.meal.date &&
+                isUncooked(c.meal) &&
+                leftoversToPlace(c.meal, this.store.recipesById()[c.meal.recipeId ?? '']) > 0,
         ),
     );
 
@@ -168,8 +199,12 @@ export class Plan {
             const onDay = cards.filter((c) => c.meal.date === day.date);
             const leftovers = cards.filter((c) => c.meal.leftovers?.includes(day.date));
             const empty = !onDay.length && !leftovers.length;
-            const suggestedId = empty ? Object.entries(this.recommendation().days).find(([, d]) => d === day.date)?.[0] : undefined;
-            const leftoverId = empty ? Object.entries(this.leftoverDays()).find(([, ds]) => ds.includes(day.date))?.[0] : undefined;
+            const suggestedId = empty
+                ? Object.entries(this.recommendation().days).find(([, d]) => d === day.date)?.[0]
+                : undefined;
+            const leftoverId = empty
+                ? Object.entries(this.leftoverDays()).find(([, ds]) => ds.includes(day.date))?.[0]
+                : undefined;
             return {
                 day,
                 label: formatDay(day.date),
@@ -188,15 +223,24 @@ export class Plan {
     protected readonly summary = computed(() => {
         const recipes = this.store.recipesById();
         const dinners = this.meals().reduce(
-            (sum, m) => sum + (m.takeout ? 1 : (mealServings(m, recipes[m.recipeId ?? ''])?.nights ?? 1)),
+            (sum, m) =>
+                sum + (m.takeout ? 1 : (mealServings(m, recipes[m.recipeId ?? ''])?.nights ?? 1)),
             0,
         );
         const toPlace = this.unplaced().length;
-        return [`${this.meals().length} picked`, `${dinners} dinners`, toPlace ? `${toPlace} to place` : ''].filter(Boolean).join(' · ');
+        return [
+            `${this.meals().length} picked`,
+            `${dinners} dinners`,
+            toPlace ? `${toPlace} to place` : '',
+        ]
+            .filter(Boolean)
+            .join(' · ');
     });
 
     /** Recipes that can be planned as a meal: everything but sides. */
-    protected readonly mains = computed(() => this.store.recipes().filter((r) => categoryOf(r) !== 'side'));
+    protected readonly mains = computed(() =>
+        this.store.recipes().filter((r) => categoryOf(r) !== 'side'),
+    );
 
     /** The top three meals to add, shown only while free days remain. */
     protected readonly suggestions = computed(() => {
@@ -227,13 +271,22 @@ export class Plan {
     // --- The open meal -------------------------------------------------------------------
 
     private readonly openId = signal<string | null>(null);
-    protected readonly open = computed(() => this.cards().find((c) => c.meal.id === this.openId()) ?? null);
-    protected readonly openRecipe = computed(() => this.store.recipesById()[this.open()?.meal.recipeId ?? '']);
-    protected readonly openCooked = computed(() => this.store.cooked().find((c) => c.id === this.open()?.meal.cookedId) ?? null);
+    protected readonly open = computed(
+        () => this.cards().find((c) => c.meal.id === this.openId()) ?? null,
+    );
+    protected readonly openRecipe = computed(
+        () => this.store.recipesById()[this.open()?.meal.recipeId ?? ''],
+    );
+    protected readonly openCooked = computed(
+        () => this.store.cooked().find((c) => c.id === this.open()?.meal.id) ?? null,
+    );
     protected readonly people = computed(() => this.store.settings().people);
 
     protected readonly openServings = computed(() => {
-        const s = this.open() && this.openRecipe() ? mealServings(this.open()!.meal, this.openRecipe()) : null;
+        const s =
+            this.open() && this.openRecipe()
+                ? mealServings(this.open()!.meal, this.openRecipe())
+                : null;
         if (!s) return '';
         return `${s.servings} servings · ${s.guessed ? '~' : ''}${s.nights} dinner${s.nights === 1 ? '' : 's'}${s.spare ? ` · +${s.spare} spare` : ''}`;
     });
@@ -244,7 +297,9 @@ export class Plan {
         if (!meal || meal.takeout) return [];
         const has = new Set((meal.sides ?? []).map((s) => s.recipeId));
         const paired = pairedSides(this.openRecipe(), this.store.recipesById());
-        const others = this.store.recipes().filter((r) => categoryOf(r) === 'side' && !paired.includes(r));
+        const others = this.store
+            .recipes()
+            .filter((r) => categoryOf(r) === 'side' && !paired.includes(r));
         return [...paired, ...others].filter((r) => !has.has(r.id));
     });
 
@@ -252,7 +307,9 @@ export class Plan {
     protected readonly leftoverChoices = computed(() => {
         const meal = this.open()?.meal;
         if (!meal?.date) return [];
-        const taken = new Set(this.meals().flatMap((m) => (m.date ? [m.date, ...(m.leftovers ?? [])] : [])));
+        const taken = new Set(
+            this.meals().flatMap((m) => (m.date ? [m.date, ...(m.leftovers ?? [])] : [])),
+        );
         return this.days()
             .map((d) => d.date)
             .filter((d) => d > meal.date! && !taken.has(d));
@@ -261,10 +318,11 @@ export class Plan {
     constructor() {
         // Keep the saved suggestion in step with what is shown.
         effect(() => {
+            if (!this.loaded()) return;
             const cycle = this.cycle();
             const shown = this.recommendation();
             const saved = this.store.suggestions()[cycle];
-            if (!this.store.loaded() || same(shown, saved) || (!saved && !this.meals().length)) return;
+            if (isSameValue(shown, saved) || (!saved && !this.meals().length)) return;
             untracked(() => void this.store.change(put('suggestion', cycle, shown)));
         });
     }
@@ -321,7 +379,9 @@ export class Plan {
     protected placeAll(): void {
         const moves = this.unplaced().filter((c) => c.suggested);
         const { undo } = this.store.undoable(
-            ...moves.map((c) => edit<Meal>('meal', c.meal.id, (m) => m && { ...moveMeal(m, c.suggested, m.cycle) })),
+            ...moves.map((c) =>
+                edit<Meal>('meal', c.meal.id, (m) => m && moveMeal(m, c.suggested, c.meal.cycle)),
+            ),
         );
         this.toasts.show(`Placed ${moves.length}`, { undo });
     }
@@ -333,19 +393,30 @@ export class Plan {
 
     protected addSide(meal: Meal, recipeId: string): void {
         // A side starts at the meal's scale.
-        if (recipeId) this.change(meal, (m) => ({ ...m, sides: [...(m.sides ?? []), { recipeId, scale: m.scale }] }));
+        if (recipeId)
+            this.change(meal, (m) => ({
+                ...m,
+                sides: [...(m.sides ?? []), { recipeId, scale: m.scale }],
+            }));
     }
 
     protected removeSide(meal: Meal, recipeId: string): void {
-        this.change(meal, (m) => ({ ...m, sides: (m.sides ?? []).filter((s) => s.recipeId !== recipeId) }));
+        this.change(meal, (m) => ({
+            ...m,
+            sides: (m.sides ?? []).filter((s) => s.recipeId !== recipeId),
+        }));
     }
 
     protected addLeftover(meal: Meal, date: string): void {
-        if (date) this.change(meal, (m) => ({ ...m, leftovers: [...(m.leftovers ?? []), date].sort() }));
+        if (date)
+            this.change(meal, (m) => ({ ...m, leftovers: [...(m.leftovers ?? []), date].sort() }));
     }
 
     protected removeLeftover(meal: Meal, date: string): void {
-        this.change(meal, (m) => ({ ...m, leftovers: (m.leftovers ?? []).filter((d) => d !== date) }));
+        this.change(meal, (m) => ({
+            ...m,
+            leftovers: (m.leftovers ?? []).filter((d) => d !== date),
+        }));
     }
 
     protected rename(meal: Meal, name: string): void {
@@ -360,7 +431,10 @@ export class Plan {
 
     protected cook(meal: Meal): void {
         if (meal.recipeId && meal.date) {
-            this.actions.cook({ recipeId: meal.recipeId, date: meal.date, scale: meal.scale, sides: meal.sides }, meal);
+            this.actions.cook(
+                { recipeId: meal.recipeId, date: meal.date, scale: meal.scale, sides: meal.sides },
+                meal,
+            );
         }
     }
 
@@ -375,7 +449,7 @@ export class Plan {
 
     protected clear(): void {
         // What was actually cooked stays: it is history.
-        const meals = this.meals().filter((m) => !m.cookedId);
+        const meals = this.meals().filter((m) => !m.cookedOn);
         const { undo } = this.store.undoable(...meals.map((m) => remove('meal', m.id)));
         this.toasts.show('Cleared', { undo });
     }

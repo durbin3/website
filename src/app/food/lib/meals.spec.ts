@@ -46,7 +46,7 @@ describe('meals', () => {
         expect(isUncooked(past)).toBe(true);
         // A planned day that has passed is never assumed cooked: it asks.
         expect(needsCookedAnswer(past, now)).toBe(true);
-        expect(needsCookedAnswer({ ...past, cookedId: 'c1' }, now)).toBe(false);
+        expect(needsCookedAnswer({ ...past, cookedOn: '2026-10-26' }, now)).toBe(false);
         expect(needsCookedAnswer({ ...past, skipped: true }, now)).toBe(false);
         expect(needsCookedAnswer(meal('m', 'main', now), now)).toBe(false);
         expect(needsCookedAnswer(meal('m', 'main'), now)).toBe(false);

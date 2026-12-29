@@ -1,25 +1,15 @@
-// The dashboard's data, shaped for one DynamoDB table. Every thing below marked "item" is
-// one table item: partition key `pk` is always "food" (one household, so one Query loads
-// everything) and sort key `sk` is "<kind>#<id>". Each item carries a version `v` that a
-// save must match, so two people editing the same item cannot overwrite each other.
+// The dashboard's data. Every thing below marked "item" is one row in a DynamoDB table; which
+// table is in data/tables.ts. The store knows an item by `sk`, "<kind>#<id>". Each item carries
+// a version `v` that a save must match, so two people editing the same item cannot overwrite
+// each other.
 //
 // Dates are 'YYYY-MM-DD' strings in local time. Quantities are strings as a person writes
 // them ("1/3", "1 1/2", "to taste") and are parsed only for maths.
 
 export type ItemKind =
-    | 'recipe'
-    | 'ingredient'
-    | 'meal'
-    | 'cooked'
-    | 'day'
-    | 'suggestion'
-    | 'stock'
-    | 'extra'
-    | 'tick'
-    | 'shop'
-    | 'settings';
+    'recipe' | 'ingredient' | 'meal' | 'day' | 'suggestion' | 'extra' | 'tick' | 'settings';
 
-/** A stored table item: one of the shapes below plus its key and version. */
+/** A stored item: one of the shapes below plus its key and version. */
 export interface StoredItem {
     sk: string;
     v: number;
@@ -57,7 +47,19 @@ export interface StepUse {
     note?: string;
 }
 
-/** Item `recipe#<id>`. */
+/** What the recipe list needs to know about a recipe's ingredients, so it can load without them. */
+export interface LineFacts {
+    /** Ids of the ingredients it uses, for search. */
+    uses: string[];
+    /** Typed in by hand: no ingredient has an imported original. */
+    isHandMade: boolean;
+    /** Changes made to an imported recipe; 0 for one typed in by hand. */
+    changeCount: number;
+    /** Some amount isn't a number ("lil bit"), so the grocery list can't add it up. */
+    hasUnclearAmounts: boolean;
+}
+
+/** Item `recipe#<id>`. Screens load only some of its fields; see data/store.ts. */
 export interface Recipe {
     id: string;
     name: string;
@@ -74,6 +76,10 @@ export interface Recipe {
     steps: string[];
     stepIngredients?: StepUse[][];
     notes?: string;
+    /** Worked out from `ingredients` whenever they are saved. */
+    lineFacts?: LineFacts;
+    /** Worked out from `steps` whenever they are saved. */
+    stepCount?: number;
 }
 
 /** An effective ingredient line with its row id and group, as most rules read a recipe. */
@@ -112,6 +118,8 @@ export interface IngredientInfo {
     shelfLifeDays?: number;
     thaw?: boolean;
     separateFrom?: string[];
+    /** What is in the house now. Usually one entry; more when it is kept in two places. */
+    stock?: StockEntry[];
 }
 
 /** Every ingredient by id. The rules take the registry as a whole. */
@@ -127,8 +135,8 @@ export interface MealPart {
 }
 
 /**
- * Item `meal#<id>`: a dinner picked for a cycle. It is only a plan until it is marked
- * cooked (`cookedId` points at the history record) or skipped.
+ * Item `meal#<id>`: a dinner picked for a cycle. It is only a plan until it is marked cooked
+ * or skipped. Cooked meals are the history that ratings and "Last made" read.
  */
 export interface Meal {
     id: string;
@@ -136,7 +144,7 @@ export interface Meal {
     recipeId?: string;
     /** A takeout night's name. It buys nothing, is never scheduled, cooked or rated. */
     takeout?: string;
-    /** First Monday of the cycle it was picked for. */
+    /** First Monday of its cycle. The store works it out from `date` when it has one. */
     cycle: string;
     /** The day it is cooked, or null for picked but not on a day yet. */
     date: string | null;
@@ -144,11 +152,17 @@ export interface Meal {
     sides?: MealPart[];
     /** Later dates its extra servings are eaten on. */
     leftovers?: string[];
-    cookedId?: string;
+    /** The date it was made, once it is marked cooked. */
+    cookedOn?: string;
     skipped?: boolean;
+    /** Made without being planned, so it is history only and never shows on the plan. */
+    isUnplanned?: boolean;
+    /** Each person's 1-5 score, once cooked. */
+    ratings?: Record<string, number>;
+    ratingNote?: string;
 }
 
-/** One stock change made by cooking or shopping, kept so Undo can reverse exactly that. */
+/** One change that cooking or shopping makes to what is in the house. */
 export interface StockChange {
     stockId: string;
     /** The stock item before the change; null if the change created it. */
@@ -157,22 +171,16 @@ export interface StockChange {
     after: StockItem | null;
 }
 
-/**
- * Item `cooked#<id>`: a meal that was actually made. History, ratings and "Last made" read
- * these, so changing or clearing a plan cannot erase them.
- */
+/** A meal that was actually made, as history, ratings and "Last made" read it. */
 export interface Cooked {
+    /** The meal's id. */
     id: string;
     recipeId: string;
     date: string;
     scale: number;
     sides?: MealPart[];
-    /** The plan meal it came from, if any. */
-    mealId?: string;
     ratings?: Record<string, number>;
     ratingNote?: string;
-    /** What cooking took out of stock. */
-    stockChanges?: StockChange[];
 }
 
 /** Item `day#<date>`: that date's change from its weekday's usual. */
@@ -194,19 +202,23 @@ export interface Recommendation {
 export type StockLocation = 'fridge' | 'freezer' | 'pantry' | '';
 
 /**
- * Item `stock#<id>`: something in the house now. A blank or non-numeric `qty` counts as
- * none. A staple has no amount: being listed means we have it.
+ * Something in the house now, stored on its ingredient. A blank or non-numeric `qty` counts
+ * as none. A staple has no amount: being listed means we have it.
  */
-export interface StockItem {
+export interface StockEntry {
     id: string;
-    ingredientId: string;
     qty?: string;
     unit?: string;
     location?: StockLocation;
     added?: string;
 }
 
-/** Item `extra#<id>`: a free-form grocery line (milk, paper towels) for one trip. */
+/** A stock entry with the ingredient it belongs to, as the rules read it. */
+export interface StockItem extends StockEntry {
+    ingredientId: string;
+}
+
+/** Item `extra#<cycle>#<id>`: a free-form grocery line (milk, paper towels) for one trip. */
 export interface GroceryExtra {
     id: string;
     cycle: string;
@@ -223,14 +235,6 @@ export interface Tick {
     cycle: string;
     line: string;
     amount: string;
-}
-
-/** Item `shop#<id>`: one "Done shopping", with the stock it added so it can be undone. */
-export interface Shop {
-    id: string;
-    cycle: string;
-    date: string;
-    stockChanges: StockChange[];
 }
 
 // --- Settings ------------------------------------------------------------------------------

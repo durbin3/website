@@ -106,8 +106,23 @@
             </div>
         </div>
     } @empty {
-        @if (store.loaded()) {
-            <p class="muted empty">No recipes</p>
+        @if (importing()) {
+            <p class="muted empty">Loading…</p>
+        } @else if (loaded()) {
+            <p class="muted empty">
+                No recipes
+                @if (!store.recipes().length) {
+                    <label class="link">
+                        · Load data file
+                        <input
+                            type="file"
+                            accept=".json"
+                            hidden
+                            (change)="loadDataFile($any($event.target).files[0])"
+                        />
+                    </label>
+                }
+            </p>
         }
     }
 </div>

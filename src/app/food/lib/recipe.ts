@@ -2,6 +2,7 @@ import {
     ActiveIngredient,
     Category,
     IngredientLine,
+    LineFacts,
     Recipe,
     RecipeIngredient,
     Registry,
@@ -101,14 +102,23 @@ export function newRecipe(name: string, takenIds: Set<string>): Recipe {
 
 export const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-/** True for recipes typed in by hand: no ingredient has an imported original. */
-export const isHandMade = (recipe: Recipe) => !recipe.ingredients.some((ing) => ing.original);
-
-/** Changes made to an imported recipe. Hand-made recipes have nothing to compare against, so 0. */
-export function modificationCount(recipe: Recipe): number {
-    if (isHandMade(recipe)) return 0;
-    return recipe.ingredients.filter((ing) => ing.modified || !ing.original).length;
+/** What the recipe list needs to know about these ingredients, stored on the recipe so the list loads without them. */
+export function summarizeLines(ingredients: RecipeIngredient[]): LineFacts {
+    const lines = activeIngredients({ ingredients });
+    const isHandMade = !ingredients.some((ing) => ing.original);
+    const changed = ingredients.filter((ing) => ing.modified || !ing.original);
+    return {
+        uses: [...new Set(lines.flatMap((line) => line.ingredientId ?? []))],
+        isHandMade,
+        // A hand-made recipe has nothing to compare against.
+        changeCount: isHandMade ? 0 : changed.length,
+        hasUnclearAmounts: lines.some((line) => unparsedQuantity(line.quantity)),
+    };
 }
+
+/** The stored facts, or fresh ones for a recipe that hasn't been saved with them. */
+export const lineFactsOf = (recipe: Recipe): LineFacts =>
+    recipe.lineFacts ?? summarizeLines(recipe.ingredients);
 
 /** Quantities that aren't numbers ("lil bit"), which the grocery list can't add up. */
 export const unparsedQuantity = (q: unknown) =>
@@ -131,11 +141,11 @@ export function formatMinutes(min: number | null): string {
 /** Gaps worth fixing, as short labels: no steps, no servings, no effort, unreadable quantities. */
 export function recipeIssues(recipe: Recipe): string[] {
     const issues: string[] = [];
-    if (!recipe.steps?.some((s) => s.trim())) issues.push('no steps');
+    const hasSteps = recipe.stepCount ?? recipe.steps.some((step) => step.trim());
+    if (!hasSteps) issues.push('no steps');
     if (!recipe.servings && !recipe.trueServings) issues.push('no servings');
     if (!recipe.effort) issues.push('no effort');
-    if (activeIngredients(recipe).some((i) => unparsedQuantity(i.quantity)))
-        issues.push('unclear amounts');
+    if (lineFactsOf(recipe).hasUnclearAmounts) issues.push('unclear amounts');
     return issues;
 }
 

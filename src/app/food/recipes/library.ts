@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,15 +10,14 @@ import { Category, Recipe } from '../lib/model';
 import { formatRating, lastMade, recipeRatings } from '../lib/ratings';
 import {
     CATEGORIES,
-    activeIngredients,
     categoryOf,
     formatMinutes,
-    isHandMade,
-    modificationCount,
+    lineFactsOf,
     recipeIssues,
     totalMinutes,
 } from '../lib/recipe';
 import { EFFORT_LABELS } from '../lib/settings';
+import { Toasts } from '../toasts/toasts';
 
 type SortKey = 'name' | 'rating' | 'effort' | 'time' | 'last';
 
@@ -58,6 +57,14 @@ export class Library {
     private readonly planning = inject(Planning);
     private readonly actions = inject(FoodActions);
     private readonly router = inject(Router);
+    private readonly toasts = inject(Toasts);
+    protected readonly loaded = this.store.need(() => [
+        'recipes',
+        'ingredients',
+        'meals',
+        'settings',
+    ]);
+    protected readonly importing = signal(false);
     private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
 
     protected readonly columns = COLUMNS;
@@ -88,14 +95,12 @@ export class Library {
             const people = Object.entries(ratings.byPerson).map(
                 ([p, n]) => `${p} ${formatRating(n)}`,
             );
-            const changes = modificationCount(recipe);
-            const names = activeIngredients(recipe).map(
-                (i) => registry.ingredients[i.ingredientId ?? '']?.name ?? '',
-            );
+            const { uses, isHandMade, changeCount } = lineFactsOf(recipe);
+            const names = uses.map((id) => registry.ingredients[id]?.name ?? '');
             const upcoming = meals.filter(
                 (m) =>
                     m.recipeId === recipe.id &&
-                    !m.cookedId &&
+                    !m.cookedOn &&
                     !m.skipped &&
                     (!m.date || m.date >= now),
             );
@@ -109,7 +114,7 @@ export class Library {
                 recipe,
                 sub: [
                     host(recipe.source),
-                    isHandMade(recipe) ? 'your recipe' : changes ? `${changes} changes` : '',
+                    isHandMade ? 'your recipe' : changeCount ? `${changeCount} changes` : '',
                 ]
                     .filter(Boolean)
                     .join(' · '),
@@ -211,6 +216,18 @@ export class Library {
 
     protected add(recipe: Recipe): void {
         this.actions.addMeal(recipe);
+    }
+
+    /** Fill an empty database from the file that `npm run food:convert` writes. */
+    protected async loadDataFile(file: File | undefined): Promise<void> {
+        if (!file) return;
+        this.importing.set(true);
+        try {
+            await this.store.importRows(JSON.parse(await file.text()));
+        } catch (error) {
+            this.toasts.error(error instanceof Error ? error.message : 'Couldn’t load the file');
+        }
+        this.importing.set(false);
     }
 }
 

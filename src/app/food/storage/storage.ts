@@ -2,10 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Planning } from '../data/planning';
-import { FoodStore, edit, put, remove } from '../data/store';
+import { FoodStore, editStock } from '../data/store';
 import { daysBetween } from '../lib/dates';
 import { matchIngredient } from '../lib/match';
-import { StockItem, StockLocation } from '../lib/model';
+import { StockEntry, StockItem, StockLocation } from '../lib/model';
 import { parseQuantity } from '../lib/quantity';
 import { Toasts } from '../toasts/toasts';
 
@@ -43,11 +43,19 @@ export class Storage {
     /** From the route: /food/storage/:tab */
     readonly tab = input<string>();
 
+    protected readonly loaded = this.store.need(() => ['ingredients']);
     protected readonly places = PLACES;
-    protected readonly place = computed(() => PLACES.find((p) => p.key === this.tab()) ?? PLACES[0]);
+    protected readonly place = computed(
+        () => PLACES.find((p) => p.key === this.tab()) ?? PLACES[0],
+    );
     protected readonly counts = computed(() => {
         const stock = this.store.stock();
-        return Object.fromEntries(PLACES.map((p) => [p.key, stock.filter((s) => (s.location ?? '') === p.location).length]));
+        return Object.fromEntries(
+            PLACES.map((p) => [
+                p.key,
+                stock.filter((s) => (s.location ?? '') === p.location).length,
+            ]),
+        );
     });
     protected readonly names = computed(() =>
         Object.values(this.store.registry().ingredients)
@@ -71,10 +79,22 @@ export class Storage {
                 else if (shelf && item.added) {
                     const left = shelf - daysBetween(item.added, now);
                     stale = left < 0;
-                    keeps = left < 0 ? `⚠ ${-left} days past` : left === 0 ? 'use today' : `${left} days left`;
+                    keeps =
+                        left < 0
+                            ? `⚠ ${-left} days past`
+                            : left === 0
+                              ? 'use today'
+                              : `${left} days left`;
                 }
                 const unread = !!item.qty?.trim() && parseQuantity(item.qty) == null;
-                return { item, name: info?.name ?? item.ingredientId, staple: !!info?.staple, keeps, stale, unread };
+                return {
+                    item,
+                    name: info?.name ?? item.ingredientId,
+                    staple: !!info?.staple,
+                    keeps,
+                    stale,
+                    unread,
+                };
             })
             .sort((a, b) => a.name.localeCompare(b.name));
     });
@@ -86,28 +106,41 @@ export class Storage {
     protected add(name: HTMLInputElement, qty: HTMLInputElement, unit: HTMLInputElement): void {
         const registry = this.store.registry();
         const id = matchIngredient(name.value, registry)?.id;
-        if (!id) return this.toasts.error(name.value.trim() ? `No ingredient called “${name.value.trim()}”` : 'Pick an ingredient');
+        if (!id)
+            return this.toasts.error(
+                name.value.trim()
+                    ? `No ingredient called “${name.value.trim()}”`
+                    : 'Pick an ingredient',
+            );
         const staple = !!registry.ingredients[id].staple;
         // A staple is have-it-or-not, so it is listed once overall.
-        if (staple && this.store.stock().some((s) => s.ingredientId === id)) return this.toasts.error('Already on hand');
-        const item: StockItem = {
+        if (staple && this.store.stock().some((s) => s.ingredientId === id))
+            return this.toasts.error('Already on hand');
+        const added: StockEntry = {
             id: crypto.randomUUID(),
-            ingredientId: id,
             ...(staple ? {} : { qty: qty.value.trim(), unit: unit.value.trim() }),
             location: this.place().location,
             added: this.planning.now(),
         };
-        void this.store.change(put('stock', item.id, item));
+        void this.store.change(editStock(id, (entries) => [...entries, added]));
         name.value = qty.value = unit.value = '';
         name.focus();
     }
 
-    protected set(item: StockItem, change: Partial<StockItem>): void {
-        void this.store.change(edit<StockItem>('stock', item.id, (s) => s && { ...s, ...change }));
+    protected set(item: StockItem, change: Partial<StockEntry>): void {
+        void this.store.change(
+            editStock(item.ingredientId, (entries) =>
+                entries.map((entry) => (entry.id === item.id ? { ...entry, ...change } : entry)),
+            ),
+        );
     }
 
     protected removeItem(row: Row): void {
-        const { undo } = this.store.undoable(remove('stock', row.item.id));
+        const { undo } = this.store.undoable(
+            editStock(row.item.ingredientId, (entries) =>
+                entries.filter((entry) => entry.id !== row.item.id),
+            ),
+        );
         this.toasts.show(`Removed ${row.name}`, { undo });
     }
 }

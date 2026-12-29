@@ -1,5 +1,5 @@
-import { fillKnownConversions, linkRecipe, mergeIngredient } from './link';
-import { Recipe, Registry, StockItem } from './model';
+import { fillKnownConversions, linkRecipe, mergeIngredient, repointIngredients } from './link';
+import { Recipe, Registry } from './model';
 import { recipe, row } from './testing';
 
 describe('link', () => {
@@ -82,6 +82,7 @@ describe('link', () => {
             ingredients: {
                 butter: { name: 'butter', section: 'dairy', separateFrom: ['margarine'] },
                 'salted-butter': {
+                    stock: [{ id: 's1', location: 'fridge' }],
                     name: 'Salted Butter',
                     aliases: ['salty butter'],
                     staple: true,
@@ -96,16 +97,11 @@ describe('link', () => {
             recipe('cake', [row('butter', '1', 'cup')]),
             recipe('salad'),
         ];
-        const stock: StockItem[] = [
-            { id: 's1', ingredientId: 'salted-butter', location: 'fridge' },
-            { id: 's2', ingredientId: 'margarine', qty: '1', unit: 'lb' },
-        ];
-        const merged = mergeIngredient('salted-butter', 'butter', registry, recipes, stock);
+        const merged = mergeIngredient('salted-butter', 'butter', registry, recipes);
 
-        expect(merged.recipes.map((r) => [r.id, r.ingredients[0].original?.ingredientId])).toEqual([
-            ['toast', 'butter'],
-        ]);
-        expect(merged.stock).toEqual([{ id: 's1', ingredientId: 'butter', location: 'fridge' }]);
+        expect(merged.recipeIds).toEqual(['toast']);
+        const [line] = repointIngredients(recipes[0].ingredients, 'salted-butter', 'butter');
+        expect(line.original?.ingredientId).toBe('butter');
         expect(merged.ingredients['butter']).toEqual({
             name: 'butter',
             aliases: ['Salted Butter', 'salty butter'],
@@ -115,9 +111,10 @@ describe('link', () => {
             // Now used in cups and tablespoons, so the standard conversion is filled in.
             conversions: [{ qty: '1', unit: 'cup', equals: '16', toUnit: 'tbsp' }],
             separateFrom: ['margarine'],
+            stock: [{ id: 's1', location: 'fridge' }],
         });
         // Marks pointing at the old id now point at the kept one, without duplicates.
         expect(merged.ingredients['margarine'].separateFrom).toEqual(['butter']);
-        expect(() => mergeIngredient('nope', 'butter', registry, recipes, stock)).toThrow();
+        expect(() => mergeIngredient('nope', 'butter', registry, recipes)).toThrow();
     });
 });
